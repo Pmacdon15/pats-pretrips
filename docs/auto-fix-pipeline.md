@@ -18,7 +18,7 @@ the `claude` label → a **GitHub Action** runs Claude Code → Claude opens a
 one needs something from the step before. It takes about 30–45 minutes.
 
 > Names to get exactly right (the code expects them):
-> - Sentry organization: **`landscapefriend`**
+> - Sentry organization: **`pat-mac`**
 > - Sentry project slug: **`pats-pretrips`**
 > - Label (in Linear *and* GitHub): **`claude`** (all lowercase)
 > - GitHub secret: **`CLAUDE_CODE_OAUTH_TOKEN`**
@@ -41,7 +41,7 @@ merging first is safe.
 Claude couldn't do this for you: your Sentry organization only lets Owners
 and Managers create projects.
 
-1. Go to **https://landscapefriend.sentry.io** and sign in.
+1. Go to **https://pat-mac.sentry.io** and sign in.
 2. In the left sidebar, click **Projects**.
 3. Click **Create Project** (top right).
 4. **Choose your platform:** type `Next.js` in the search box and select **Next.js**.
@@ -49,7 +49,7 @@ and Managers create projects.
    You'll make a narrower alert in Step 6.
 6. **Name your project and assign it a team:**
    - Project name: **`pats-pretrips`** (exactly this; it becomes the slug the code uses)
-   - Team: **landscapefriend**
+   - Team: your default team (any team in `pat-mac` works)
 7. Click **Create Project**.
 8. Sentry opens a setup wizard page with install instructions. **Skip it.** The
    code is already written. Don't run the `npx @sentry/wizard` command it shows:
