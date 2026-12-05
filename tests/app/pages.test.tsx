@@ -108,6 +108,7 @@ vi.mock('@/components/repairs/defect-record', () => ({
 		<Show label="record" value={p.recordPromise} />
 	),
 }))
+vi.mock('@/components/home/pipeline-test', () => ({ default: () => null }))
 vi.mock('@/components/home/home-page-buttons', () => ({
 	default: () => <div data-testid="home-buttons" />,
 }))
