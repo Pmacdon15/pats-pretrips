@@ -53,6 +53,9 @@ jobs:
         with:
           # Runs on the Claude subscription (`claude setup-token`), not an API key.
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Linear's GitHub sync adds the label as the `linear` bot. Other bots
+          # stay blocked.
+          allowed_bots: linear
           claude_args: >-
             --allowedTools "Bash(bun:*),Bash(bunx:*),Bash(git:*),Bash(gh:*),Edit,Write,Read,Glob,Grep"
           prompt: |
