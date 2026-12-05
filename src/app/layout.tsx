@@ -2,8 +2,8 @@ import { ClerkProvider } from '@clerk/nextjs'
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import './globals.css'
-import { Analytics } from '@vercel/analytics/next'
 import { Toaster } from 'sonner'
+import ClientAnalytics from '@/components/analytics/client-analytics'
 import Footer from '@/components/footer/footer'
 import Header from '@/components/header/header'
 import Providers from '@/components/providers/Providers'
@@ -103,7 +103,7 @@ export default function RootLayout({
 						<Toaster position="top-center" richColors />
 					</Providers>
 				</ClerkProvider>
-				<Analytics />
+				<ClientAnalytics />
 				<ServiceWorkerRegister />
 			</body>
 		</html>
