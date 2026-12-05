@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
 		// Repair invoices are uploaded through a server action. Photos are
 		// shrunk in the browser first; this leaves room for a PDF.
 		serverActions: { bodySizeLimit: '5mb' },
+		// Vercel restores Turbopack's disk cache between builds, and a reused
+		// cache has made the build run src/instrumentation.ts through PostCSS
+		// ("CssSyntaxError: Unknown word SENTRY_TUNNEL"). Production builds start
+		// clean instead; `next dev` keeps its cache.
+		turbopackFileSystemCacheForBuild: false,
 	},
 	async headers() {
 		return [
