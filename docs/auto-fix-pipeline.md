@@ -18,7 +18,7 @@ the `claude` label → a **GitHub Action** runs Claude Code → Claude opens a
 one needs something from the step before. It takes about 30–45 minutes.
 
 > Names to get exactly right (the code expects them):
-> - Sentry organization: **`pat-mac`**
+> - Sentry organization: **`landscapefriend`** (shown as "PatMac"; the name changed, the URL slug did not)
 > - Sentry project slug: **`pats-pretrips`**
 > - Label (in Linear *and* GitHub): **`claude`** (all lowercase)
 > - GitHub secret: **`CLAUDE_CODE_OAUTH_TOKEN`**
@@ -38,11 +38,11 @@ merging first is safe.
 
 ## Step 1: Sentry project and auth token
 
-✅ **Done by Claude:** project `pats-pretrips` created in `pat-mac`.
+✅ **Done by Claude:** project `pats-pretrips` created in your Sentry org (PatMac).
 
 **You only need the auth token (for readable stack traces):**
 
-1. Go to **https://pat-mac.sentry.io**.
+1. Go to **https://landscapefriend.sentry.io**.
 2. **Settings** → **Developer Settings** → **Organization Tokens** (some
    accounts show it as *Auth Tokens* under your organization).
 3. Click **Create New Token**, name it `vercel-pats-pretrips`, click **Create**.
