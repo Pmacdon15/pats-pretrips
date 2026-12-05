@@ -181,6 +181,7 @@ claude setup-token
 | Run skipped (grey) | Expected for unrelated labels and comments. Check you used the `claude` label. |
 | Fails with "authentication" / "OAuth" error | The secret name or value is wrong. Redo 5.3–5.4. |
 | Fails at "Workflow initiated by non-human actor: …" | The label was added by a bot with a different name (Linear's is `linear-code`, already allowed). Copy the bot name from the error and add it to `allowed_bots:` in `.github/workflows/claude.yml` (comma separated). |
+| PR can't merge: "Commits must have verified signatures" | The workflow needs `use_commit_signing: true` (already set). For an older unsigned PR, use **Squash and merge**: GitHub signs the squash commit. |
 | Claude pushes the branch but no PR appears | Step 5.5 isn't saved, or the Claude app (5.2) isn't installed. |
 
 ---
