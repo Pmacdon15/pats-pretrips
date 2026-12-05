@@ -5,6 +5,7 @@ import { fileRouteHeaders, securityHeaders } from './src/lib/security-headers'
 const nextConfig: NextConfig = {
 	typedRoutes: true,
 	cacheComponents: true,
+	partialPrefetching: true,
 	reactCompiler: true,
 	experimental: {
 		// Repair invoices are uploaded through a server action. Photos are

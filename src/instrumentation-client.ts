@@ -10,3 +10,6 @@ Sentry.init({
 	}),
 	tunnel: SENTRY_TUNNEL,
 })
+
+// Lets Sentry trace client-side navigations between pages.
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart

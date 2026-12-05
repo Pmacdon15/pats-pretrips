@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 const sentry = vi.hoisted(() => ({
 	init: vi.fn(),
 	captureRequestError: vi.fn(),
+	captureRouterTransitionStart: vi.fn(),
 	serveTunnelIntegration: vi.fn((options: unknown) => ({ tunnel: options })),
 }))
 vi.mock('@sentry/nextjs', () => sentry)
@@ -78,7 +79,10 @@ describe('instrumentation', () => {
 	it('starts Sentry in the browser, sending events through the tunnel', async () => {
 		vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', '')
 		vi.stubEnv('NEXT_PUBLIC_VERCEL_ENV', 'production')
-		await import('@/instrumentation-client')
+		const client = await import('@/instrumentation-client')
+		expect(client.onRouterTransitionStart).toBe(
+			sentry.captureRouterTransitionStart,
+		)
 		expect(sentry.init).toHaveBeenCalledWith(
 			expect.objectContaining({
 				enabled: false,
