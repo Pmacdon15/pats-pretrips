@@ -11,7 +11,6 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { SpacePricingTable } from '@/components/email/space-pricing'
 import HomePageButtons from '@/components/home/home-page-buttons'
-import PipelineTest from '@/components/home/pipeline-test'
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site'
 
 export const metadata: Metadata = {
@@ -87,8 +86,6 @@ const jsonLd = {
 export default function Home() {
 	return (
 		<div className="flex flex-col pb-16">
-			{/* TEST ONLY (issue #100): remove once the auto-fix pipeline is checked. */}
-			<PipelineTest />
 			<script
 				// biome-ignore lint/security/noDangerouslySetInnerHtml: static JSON-LD built from constants
 				dangerouslySetInnerHTML={{
