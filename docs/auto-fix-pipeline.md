@@ -36,39 +36,18 @@ merging first is safe.
 
 ---
 
-## Step 1: Create the Sentry project
+## Step 1: Sentry project and auth token
 
-Claude couldn't do this for you: your Sentry organization only lets Owners
-and Managers create projects.
+✅ **Done by Claude:** project `pats-pretrips` created in `pat-mac`.
 
-1. Go to **https://pat-mac.sentry.io** and sign in.
-2. In the left sidebar, click **Projects**.
-3. Click **Create Project** (top right).
-4. **Choose your platform:** type `Next.js` in the search box and select **Next.js**.
-5. **Set your alert frequency:** choose **"I'll create my own alerts later"**.
-   You'll make a narrower alert in Step 6.
-6. **Name your project and assign it a team:**
-   - Project name: **`pats-pretrips`** (exactly this; it becomes the slug the code uses)
-   - Team: your default team (any team in `pat-mac` works)
-7. Click **Create Project**.
-8. Sentry opens a setup wizard page with install instructions. **Skip it.** The
-   code is already written. Don't run the `npx @sentry/wizard` command it shows:
-   it would overwrite the files in this branch.
+**You only need the auth token (for readable stack traces):**
 
-**Copy the DSN:**
-
-9. Click **Settings** (gear icon, bottom of the left sidebar) → **Projects** →
-   **pats-pretrips** → **Client Keys (DSN)** (under *SDK Setup*).
-10. Copy the value labelled **DSN**. It looks like
-    `https://abc123…@o4510….ingest.us.sentry.io/4510…`. Keep it for Step 2.
-
-**Create an auth token (for readable stack traces):**
-
-11. **Settings** → **Developer Settings** → **Organization Tokens** (some
-    accounts show it as *Auth Tokens* under your organization).
-12. Click **Create New Token**, name it `vercel-pats-pretrips`, click **Create**.
-13. **Copy the token now**: Sentry shows it only once. It starts with `sntrys_`.
-    Keep it for Step 2. Don't paste it into GitHub, chat or code.
+1. Go to **https://pat-mac.sentry.io**.
+2. **Settings** → **Developer Settings** → **Organization Tokens** (some
+   accounts show it as *Auth Tokens* under your organization).
+3. Click **Create New Token**, name it `vercel-pats-pretrips`, click **Create**.
+4. **Copy the token now**: Sentry shows it only once. It starts with `sntrys_`.
+   Keep it for Step 2. Don't paste it into GitHub, chat or code.
 
 ---
 
@@ -76,15 +55,11 @@ and Managers create projects.
 
 1. Go to **https://vercel.com** → open the **pats-pretrips** project.
 2. Click **Settings** (top tab bar) → **Environment Variables** (left menu).
-3. Add the first variable:
-   - Key: **`NEXT_PUBLIC_SENTRY_DSN`**
-   - Value: the DSN from Step 1.10
-   - Environments: tick **Production** and **Preview** (leave **Development**
-     unticked so local dev doesn't report)
-   - Click **Save**.
-4. Add the second variable:
+3. ✅ `NEXT_PUBLIC_SENTRY_DSN` is **already added** by Claude (Production and
+   Preview). You'll see it in the list; leave it as it is.
+4. Add the auth token variable:
    - Key: **`SENTRY_AUTH_TOKEN`**
-   - Value: the `sntrys_…` token from Step 1.13
+   - Value: the `sntrys_…` token from Step 1.4
    - Environments: **Production** and **Preview**
    - Turn on **Sensitive** if the toggle is shown
    - Click **Save**.
@@ -139,8 +114,8 @@ In the left sidebar under **Issues**, you shouldn't see an error about
 `claude` label. Within a minute it should appear at
 **github.com/Pmacdon15/pats-pretrips/issues**, **with the `claude` label**.
 
-- If it appears **without** the label: create the label in GitHub (Step 5.1)
-  and try again; labels sync by matching names.
+- If it appears **without** the label, check the Linear label is spelled
+  exactly `claude`: labels sync by matching names.
 - If it doesn't appear at all, the sync direction isn't bidirectional. Go back to 4.3.
 - **Close that test issue** in GitHub **before** doing Step 5. Otherwise, once
   the Action is set up, adding the label again would start a real run.
@@ -151,11 +126,9 @@ In the left sidebar under **Issues**, you shouldn't see an error about
 
 Do all of this on **https://github.com/Pmacdon15/pats-pretrips**.
 
-### 5.1 Create the `claude` label
+### 5.1 The `claude` label
 
-1. Click the **Issues** tab → **Labels** (button next to the search bar).
-2. **New label** → name **`claude`** → description `Claude Code will try to
-   fix this` → **Create label**.
+✅ **Done by Claude.** It's under **Issues** → **Labels**.
 
 ### 5.2 Install the Claude GitHub App
 
