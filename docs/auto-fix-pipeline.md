@@ -78,16 +78,9 @@ In the left sidebar under **Issues**, you shouldn't see an error about
 
 ## Step 3: Set up Linear
 
-1. Go to **https://linear.app** → **Sign up** (use the same Google account
-   as GitHub if you can). The free plan is enough.
-2. **Create a workspace.** Name it whatever you like, e.g. `Pat's PreTrips`.
-3. When asked for a **team**, name it **`Pat's PreTrips`** with the identifier
-   **`PAT`**. Issues will be numbered `PAT-1`, `PAT-2`, …
-4. **Create the `claude` label:**
-   - Click your workspace name (top left) → **Settings**.
-   - Left menu → **Workspace** → **Labels** (use the workspace-level labels,
-     not team labels).
-   - Click **New label** → name **`claude`** → pick any colour → **Create**.
+✅ **Done.** The workspace and the team **Patrick MacDonald** (key `PAT`) exist,
+and Claude created the workspace label **`claude`**. In the steps below,
+"the PAT team" means that team.
 
 ---
 
@@ -102,7 +95,7 @@ In the left sidebar under **Issues**, you shouldn't see an error about
    called *"Sync GitHub issues"* or *"Linear ↔ GitHub Issues"*). Click **Add
    repository** / **Connect repository**:
    - Repository: **Pmacdon15/pats-pretrips**
-   - Team: **Pat's PreTrips (PAT)**
+   - Team: **Patrick MacDonald (PAT)**
    - Sync direction: **Bidirectional** (two-way)
    - Save.
 4. Under the same GitHub integration page, find **Workflow** / **Pull request
@@ -208,7 +201,7 @@ claude setup-token
      not on every repeat, so the board doesn't fill up.
    - **IF** (optional, recommended): *The issue's category is equal to Error*
    - **THEN:** **Create a Linear issue** (it's there once step 2 is done)
-     - Team: **Pat's PreTrips**
+     - Team: **Patrick MacDonald (PAT)**
      - Labels: **`claude`**
    - **Action interval:** *1 day*
    - **Alert name:** `New production error → Linear (Claude auto-fix)`
