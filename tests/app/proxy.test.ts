@@ -40,6 +40,7 @@ describe('proxy', () => {
 		'/robots.txt',
 		'/sitemap.xml',
 		'/sitemap-0.xml',
+		'/monitoring',
 	])('leaves %s public', async (path) => {
 		expect(await visit(path)).toBe(false)
 	})

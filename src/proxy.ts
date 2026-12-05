@@ -15,6 +15,9 @@ const isPublicRoute = createRouteMatcher([
 	'/api/mcp(.*)',
 	// OAuth discovery documents for MCP clients. Public by definition.
 	'/.well-known/(.*)',
+	// Sentry's browser events (the tunnel in src/lib/sentry.ts): errors
+	// from signed-out pages must reach it too.
+	'/monitoring(.*)',
 ])
 
 export default clerkMiddleware(async (auth, req) => {

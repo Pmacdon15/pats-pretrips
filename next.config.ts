@@ -1,3 +1,4 @@
+import { withSentryConfig } from '@sentry/nextjs/config'
 import type { NextConfig } from 'next'
 import { fileRouteHeaders, securityHeaders } from './src/lib/security-headers'
 
@@ -39,4 +40,13 @@ const nextConfig: NextConfig = {
 	},
 }
 
-export default nextConfig
+export default withSentryConfig(nextConfig, {
+	org: 'landscapefriend',
+	project: 'pats-pretrips',
+	// Source maps upload only when SENTRY_AUTH_TOKEN is set (on Vercel), so
+	// stack traces in Sentry, and the issues Claude fixes, show real code.
+	authToken: process.env.SENTRY_AUTH_TOKEN,
+	sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN },
+	silent: !process.env.CI,
+	telemetry: false,
+})
