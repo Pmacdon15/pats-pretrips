@@ -26,6 +26,7 @@ const STATIC_PAGES = [
 	'/privacy',
 	'/termsOfService',
 	'/shell-check',
+	'/pipeline-test',
 	'/sign-in',
 	'/sign-up',
 ]
