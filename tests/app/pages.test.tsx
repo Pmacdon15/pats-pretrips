@@ -108,6 +108,9 @@ vi.mock('@/components/repairs/defect-record', () => ({
 		<Show label="record" value={p.recordPromise} />
 	),
 }))
+vi.mock('@/lib/pipeline-test', () => ({
+	canDriverSendPipelineTest: () => Promise.resolve(true),
+}))
 vi.mock('@/components/pipeline-test/send-test-error', () => ({
 	default: () => <div data-testid="send-test-error" />,
 }))

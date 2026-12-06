@@ -218,13 +218,13 @@ claude setup-token
 
 You need one real error from production. The easiest way:
 
-1. Sign in to patspretrips.ca, open the browser **DevTools Console**
-   (F12 → *Console*) and run:
-   ```js
-   setTimeout(() => { throw new Error('Sentry pipeline test') })
-   ```
+1. Sign in to patspretrips.ca with an email listed in the
+   **`PIPELINE_TEST_EMAILS`** Vercel variable (emails separated by commas;
+   unset lets nobody in), open **https://patspretrips.ca/pipeline-test** and
+   press **Send test error**. Each press opens a new Sentry issue
+   "Error: Pipeline test (issue #100): sent at …".
 2. Within a minute or two you should see:
-   - **Sentry** → *Issues*: a new issue "Error: Sentry pipeline test"
+   - **Sentry** → *Issues*: a new "Pipeline test" issue
    - **Linear**: a new PAT issue with the `claude` label (from the alert)
    - **GitHub** → *Issues*: the synced issue with the `claude` label
    - **GitHub** → *Actions*: a **Claude Code** run
