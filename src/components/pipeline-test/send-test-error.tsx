@@ -1,6 +1,6 @@
 'use client'
 import * as Sentry from '@sentry/nextjs'
-import { useState } from 'react'
+import { use, useState } from 'react'
 import { Button } from '@/components/ui/button'
 
 /**
@@ -11,8 +11,21 @@ import { Button } from '@/components/ui/button'
  */
 export const PIPELINE_TEST_MESSAGE = 'Pipeline test (issue #100)'
 
-export default function SendTestError() {
+export default function SendTestError({
+	allowedPromise,
+}: {
+	allowedPromise: Promise<boolean>
+}) {
+	const allowed = use(allowedPromise)
 	const [sentAt, setSentAt] = useState<string | null>(null)
+
+	if (!allowed) {
+		return (
+			<p className="mt-6 text-muted-foreground text-sm">
+				Your account isn&apos;t on the list of testers for this page.
+			</p>
+		)
+	}
 
 	function send() {
 		const now = new Date().toISOString()
