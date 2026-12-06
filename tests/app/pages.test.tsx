@@ -108,7 +108,9 @@ vi.mock('@/components/repairs/defect-record', () => ({
 		<Show label="record" value={p.recordPromise} />
 	),
 }))
-vi.mock('@/components/home/pipeline-test', () => ({ default: () => null }))
+vi.mock('@/components/pipeline-test/send-test-error', () => ({
+	default: () => <div data-testid="send-test-error" />,
+}))
 vi.mock('@/components/home/home-page-buttons', () => ({
 	default: () => <div data-testid="home-buttons" />,
 }))
@@ -119,6 +121,9 @@ import DefectsPage, { metadata as defectsMeta } from '@/app/defects/page'
 import EmailPage from '@/app/email/page'
 import RootLayout, { metadata, viewport } from '@/app/layout'
 import Home from '@/app/page'
+import PipelineTestPage, {
+	metadata as pipelineMeta,
+} from '@/app/pipeline-test/page'
 import TripPage from '@/app/pretrip/[tripId]/page'
 import TripsPage from '@/app/pretrips/page'
 import Privacy from '@/app/privacy/page'
@@ -292,6 +297,17 @@ describe('/shell-check', () => {
 			'Static shell check',
 		)
 		expect(shellMeta.robots).toEqual({ index: false, follow: false })
+	})
+})
+
+describe('/pipeline-test', () => {
+	it('shows the send button and is kept out of search', () => {
+		render(<PipelineTestPage />)
+		expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+			'Pipeline test',
+		)
+		expect(screen.getByTestId('send-test-error')).toBeInTheDocument()
+		expect(pipelineMeta.robots).toEqual({ index: false, follow: false })
 	})
 })
 

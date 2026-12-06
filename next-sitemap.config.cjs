@@ -26,6 +26,7 @@ const PRIVATE_PATHS = [
 	'/signature',
 	'/connect',
 	'/shell-check',
+	'/pipeline-test',
 ]
 
 /** @type {import('next-sitemap').IConfig} */
@@ -35,7 +36,13 @@ module.exports = {
 	sitemapSize: 7000,
 	autoLastmod: true,
 	// Keep the default list small; `transform` below is the real filter.
-	exclude: ['/shell-check', '/api/*', '/icon.svg', '/apple-icon.png'],
+	exclude: [
+		'/shell-check',
+		'/pipeline-test',
+		'/api/*',
+		'/icon.svg',
+		'/apple-icon.png',
+	],
 	// Build-time pages (sign-in/sign-up are catch-alls, so add them by hand).
 	additionalPaths: async (config) =>
 		Promise.all(
