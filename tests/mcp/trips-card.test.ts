@@ -818,6 +818,13 @@ describe('trips card: odd messages', () => {
 				params,
 			})
 		}
+		// The result is in, so the card stops loading (issue #114).
+		expect(window.document.getElementById('list')?.textContent).toBe(
+			'Nothing to show here.Open PreTrips →',
+		)
+		deliver(toolResult({ trip: trip() }))
+		expect(window.document.querySelectorAll('.trip')).toHaveLength(1)
+		// Once drawn, odd results leave the card as it is.
 		for (const content of [
 			undefined,
 			null,
@@ -834,10 +841,10 @@ describe('trips card: odd messages', () => {
 		]) {
 			deliver(toolResult(content))
 		}
-		expect(window.document.getElementById('list')?.textContent).toBe(
-			'Loading trips…',
+		expect(window.document.getElementById('heading')?.textContent).toBe(
+			'Freightliner Cascadia',
 		)
-		expect(window.document.querySelectorAll('.trip')).toHaveLength(0)
+		expect(window.document.querySelectorAll('.trip')).toHaveLength(1)
 		expect(errors).toEqual([])
 	})
 
@@ -1384,5 +1391,154 @@ describe('trips card: hosts that differ', () => {
 			}),
 		)
 		expect(window.document.querySelectorAll('.trip')).toHaveLength(1)
+	})
+})
+
+describe('trips card: loading always ends (issue #114)', () => {
+	const tester = {
+		space: 'organization',
+		organization_id: 'org_tester',
+		organization_name: 'Tester',
+	}
+
+	it('goes from loading to the trips of the organization it was sent', async () => {
+		const { window, sent, deliver } = load()
+		const doc = window.document
+		expect(doc.getElementById('list')?.textContent).toBe('Loading trips…')
+		deliver({ jsonrpc: '2.0', id: 1, result: {} })
+		await flush()
+		expect(
+			sent.some((m) => m.method === 'ui/notifications/initialized'),
+		).toBe(true)
+		deliver({
+			jsonrpc: '2.0',
+			method: 'ui/notifications/tool-result',
+			params: {
+				content: [
+					{ type: 'text', text: '1 trip in the last 24 hours.' },
+				],
+				structuredContent: {
+					trips: [
+						trip({
+							trip_id: 22,
+							make: 'Chevrolet',
+							model: 'Silverado 1500',
+							truck_plate: 'KXR-7392',
+							odometer: 86418,
+							remarks: 'Test pre-trip - no defects found',
+						}),
+					],
+					has_more: false,
+					page: 1,
+					when: 'current',
+					...tester,
+				},
+			},
+		})
+		expect(doc.getElementById('loading')).toBeNull()
+		expect(doc.getElementById('count')?.textContent).toBe('1 trip · Tester')
+		expect(doc.body.textContent).toContain('Chevrolet Silverado 1500')
+		expect(doc.body.textContent).toContain('KXR-7392')
+	})
+
+	it('shows the error a tool returns, with a retry, instead of loading', () => {
+		const { window, sent, deliver } = load()
+		const doc = window.document
+		deliver({
+			jsonrpc: '2.0',
+			method: 'ui/notifications/tool-result',
+			params: {
+				content: [
+					{
+						type: 'text',
+						text: "Something went wrong in Pat's PreTrips. Try again shortly.",
+					},
+					{ type: 'text', text: '{}' },
+				],
+				structuredContent: {},
+				isError: true,
+			},
+		})
+		expect(doc.getElementById('list')?.textContent).not.toContain(
+			'Loading trips…',
+		)
+		expect(doc.querySelector('[role="alert"]')?.textContent).toContain(
+			"Something went wrong in Pat's PreTrips.",
+		)
+
+		// Try again asks the host once more, and the result it sends draws.
+		const before = sent.filter((m) => m.method === 'ui/initialize').length
+		;(doc.querySelector('button.retry') as HTMLButtonElement).click()
+		expect(doc.getElementById('list')?.textContent).toBe('Loading trips…')
+		expect(sent.filter((m) => m.method === 'ui/initialize')).toHaveLength(
+			before + 1,
+		)
+		deliver(
+			toolResult({
+				trips: [trip()],
+				has_more: false,
+				page: 1,
+				when: 'current',
+				...tester,
+			}),
+		)
+		expect(doc.querySelectorAll('.trip')).toHaveLength(1)
+	})
+
+	it('says what the tool said when its result has nothing to draw', () => {
+		const { window, deliver } = load()
+		deliver({
+			jsonrpc: '2.0',
+			method: 'ui/notifications/tool-result',
+			params: {
+				content: [{ type: 'text', text: 'No trip 99 in this space.' }],
+				structuredContent: { status: 'not_found' },
+			},
+		})
+		expect(window.document.getElementById('list')?.textContent).toContain(
+			'No trip 99 in this space.',
+		)
+	})
+
+	it('shows an error with a retry when no result comes', async () => {
+		const { window, deliver } = load((w) => {
+			Object.assign(w, { TRIPS_CARD_LOAD_TIMEOUT: 50 })
+		})
+		const doc = window.document
+		await new Promise((r) => setTimeout(r, 100))
+		expect(doc.querySelector('[role="alert"]')?.textContent).toContain(
+			'Your trips did not load.',
+		)
+		expect(doc.querySelector('button.retry')).not.toBeNull()
+		// A result that comes late still draws.
+		deliver(toolResult({ trip: trip() }))
+		expect(doc.querySelectorAll('.trip')).toHaveLength(1)
+		expect(doc.querySelector('[role="alert"]')).toBeNull()
+	})
+
+	it("draws ChatGPT's tool output when it is set after the card loads, with no event", async () => {
+		const { window } = load((w) => {
+			Object.assign(w, { openai: { toolOutput: null } })
+		})
+		;(
+			window as unknown as { openai: Record<string, unknown> }
+		).openai.toolOutput = {
+			trips: [trip()],
+			has_more: false,
+			page: 1,
+			when: 'current',
+		}
+		await new Promise((r) => setTimeout(r, 300))
+		expect(window.document.querySelectorAll('.trip')).toHaveLength(1)
+	})
+
+	it("ends loading when ChatGPT's tool output is an error", () => {
+		const { window } = load((w) => {
+			Object.assign(w, { openai: { toolOutput: {} } })
+		})
+		expect(window.document.querySelector('[role="alert"]')).not.toBeNull()
+		expect(
+			window.document.getElementById('list')?.textContent,
+		).not.toContain('Loading trips…')
 	})
 })
