@@ -1301,3 +1301,88 @@ describe('trips card: vehicles', () => {
 		)
 	})
 })
+
+describe('trips card: hosts that differ', () => {
+	it('draws a result sent only as text content, with no structuredContent', () => {
+		const { window, deliver } = load()
+		deliver({
+			jsonrpc: '2.0',
+			method: 'ui/notifications/tool-result',
+			params: {
+				content: [
+					{ type: 'text', text: 'Started trip 21: Ford E-Series.' },
+					{
+						type: 'text',
+						text: JSON.stringify({
+							trip: trip({ make: 'Ford', model: 'E-Series' }),
+						}),
+					},
+				],
+			},
+		})
+		expect(window.document.body.textContent).toContain('Ford E-Series')
+		expect(window.document.getElementById('loading')).toBeNull()
+	})
+
+	it('draws a result nested under params.result', () => {
+		const { window, deliver } = load()
+		deliver({
+			jsonrpc: '2.0',
+			method: 'ui/notifications/tool-result',
+			params: { result: { structuredContent: { trip: trip() } } },
+		})
+		expect(window.document.querySelectorAll('.trip')).toHaveLength(1)
+	})
+
+	it('says initialized even when the host never answers initialize', async () => {
+		const { sent } = load()
+		expect(
+			sent.some((m) => m.method === 'ui/notifications/initialized'),
+		).toBe(false)
+		await new Promise((r) => setTimeout(r, 1600))
+		expect(
+			sent.filter((m) => m.method === 'ui/notifications/initialized'),
+		).toHaveLength(1)
+	})
+
+	it('keeps the page as tall as the card while it scrolls inside a short frame', () => {
+		const { window, deliver } = load()
+		const sizer = window.document.getElementById('sizer') as HTMLElement
+		Object.defineProperty(window, 'innerHeight', {
+			value: 150,
+			configurable: true,
+		})
+		setHeight(window, 400)
+		deliver(toolResult({ trip: trip() }))
+		expect(sizer.style.height).toBe('400px')
+		Object.defineProperty(window, 'innerHeight', {
+			value: 400,
+			configurable: true,
+		})
+		window.dispatchEvent(new window.Event('resize'))
+		expect(sizer.style.height).toBe('0px')
+	})
+
+	it('works as a page of its own in a mobile app WebView', () => {
+		const posted: string[] = []
+		const { window } = new JSDOM(TRIPS_CARD_HTML, {
+			runScripts: 'dangerously',
+			beforeParse(w) {
+				Object.defineProperty(w, 'ReactNativeWebView', {
+					value: { postMessage: (m: string) => posted.push(m) },
+				})
+			},
+		})
+		// It talks to the app through the bridge.
+		expect(posted.map((m) => JSON.parse(m).method)).toContain(
+			'ui/initialize',
+		)
+		// The app injects the result as a string, with no source window.
+		window.dispatchEvent(
+			new window.MessageEvent('message', {
+				data: JSON.stringify(toolResult({ trip: trip() })),
+			}),
+		)
+		expect(window.document.querySelectorAll('.trip')).toHaveLength(1)
+	})
+})
