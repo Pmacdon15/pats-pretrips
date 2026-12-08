@@ -131,6 +131,9 @@ a:hover { text-decoration: underline; }
 .pill.bad { background: var(--bad-bg); color: var(--bad-text); }
 .empty { padding: 16px; text-align: center; color: var(--muted); border: 1px dashed var(--border); border-radius: 10px; }
 .empty .hint { margin-top: 6px; font-size: 12px; color: var(--text); }
+.empty.error { border-color: var(--bad-text); }
+.empty .actions { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 8px; }
+button.retry { font: inherit; font-size: 12px; color: var(--accent); background: none; border: 1px solid var(--border); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -494,11 +497,85 @@ a:hover { text-decoration: underline; }
 		return null;
 	}
 
+	// The tool's own sentence (the first text content), to show when its
+	// result is an error or has nothing the card can draw.
+	function resultSummary(params) {
+		if (!isObject(params)) return '';
+		var result = isObject(params.result) ? params.result : params;
+		var content = Array.isArray(result.content) ? result.content : [];
+		for (var i = 0; i < content.length; i++) {
+			var c = content[i];
+			if (!isObject(c) || c.type !== 'text' || typeof c.text !== 'string') continue;
+			var t = c.text.trim();
+			if (!t || t.charAt(0) === '{' || t.charAt(0) === '[') continue;
+			return t.length > 400 ? t.slice(0, 400) + '…' : t;
+		}
+		return '';
+	}
+	function resultIsError(params) {
+		if (!isObject(params)) return false;
+		var result = isObject(params.result) ? params.result : params;
+		return result.isError === true;
+	}
+
+	function drawable(data) {
+		return isObject(data) && (
+			Array.isArray(data.open) || Array.isArray(data.repaired) ||
+			Array.isArray(data.vehicles) || isObject(data.vehicle) ||
+			Array.isArray(data.trips) || isObject(data.trip)
+		);
+	}
+
+	// Ends the loading state with a message instead of trips: the tool
+	// failed, its result has nothing to draw, or no result came (issue
+	// #114). With a retry, the card asks the host for the result again.
+	function showMessage(kind, text, retry) {
+		var list = document.getElementById('list');
+		document.getElementById('heading').textContent = "Pat's PreTrips";
+		document.getElementById('count').textContent = '';
+		var box = el('div', kind === 'error' ? 'empty error' : 'empty', text);
+		box.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+		var actions = el('div', 'actions');
+		if (retry) {
+			var button = el('button', 'retry', 'Try again');
+			button.type = 'button';
+			button.addEventListener('click', retryLoad);
+			actions.appendChild(button);
+		}
+		actions.appendChild(linkTo('Open PreTrips →', SITE + '/'));
+		box.appendChild(actions);
+		clear(list);
+		list.appendChild(box);
+		reportSize();
+	}
+
+	// A tool result from the host. A trips, defects or vehicles result
+	// draws. Anything else replaces "Loading trips…" with what the tool said
+	// (its error, or that there is nothing to show), so the card never
+	// stays loading once the result is in; a card already drawn is left as
+	// it is.
+	function onToolResult(params) {
+		var data = resultData(params);
+		// Errors that still carry the trip (signed_locked, too_long...)
+		// draw it too; the assistant explains the error in the chat.
+		if (drawable(data)) {
+			render(data);
+			return;
+		}
+		if (drawn) return;
+		settled = true;
+		var said = resultSummary(params);
+		if (resultIsError(params)) {
+			showMessage('error', said || 'Could not load your trips.', true);
+		} else {
+			showMessage('info', said || 'Nothing to show here.', false);
+		}
+	}
+
 	function render(data) {
-		if (!isObject(data)) return;
+		if (!drawable(data)) return;
 		var defects = Array.isArray(data.open) || Array.isArray(data.repaired);
 		var vehicles = Array.isArray(data.vehicles) || isObject(data.vehicle);
-		if (!defects && !vehicles && !Array.isArray(data.trips) && !isObject(data.trip)) return;
 		var list = document.getElementById('list');
 		var heading = document.getElementById('heading');
 		var count = document.getElementById('count');
@@ -515,22 +592,29 @@ a:hover { text-decoration: underline; }
 		clear(list);
 		list.appendChild(built);
 		drawn = true;
+		settled = true;
 		reportSize();
 	}
 	var drawn = false;
+	// True once loading has ended, with trips or with a message.
+	var settled = false;
 
-	// If no result has come after a while, say so and offer the app, rather
-	// than "Loading trips…" forever. A result that comes later still draws.
-	setTimeout(function () {
-		var loading = document.getElementById('loading');
-		if (drawn || !loading) return;
-		clear(loading);
-		loading.appendChild(el('div', null, 'Still loading…'));
-		var hint = el('div', 'hint');
-		hint.appendChild(linkTo('Open PreTrips →', SITE + '/'));
-		loading.appendChild(hint);
-		reportSize();
-	}, 8000);
+	// If no result has come after a while, say so with a retry and a link to
+	// the app, rather than "Loading trips…" forever (issue #114). A result
+	// that comes later still draws.
+	// Tests set a shorter wait on the window before the card loads.
+	var LOAD_TIMEOUT = typeof window.TRIPS_CARD_LOAD_TIMEOUT === 'number' ? window.TRIPS_CARD_LOAD_TIMEOUT : 8000;
+	var loadTimer = null;
+	function waitForResult() {
+		if (loadTimer) clearTimeout(loadTimer);
+		loadTimer = setTimeout(function () {
+			loadTimer = null;
+			if (settled) return;
+			settled = true;
+			showMessage('error', 'Your trips did not load.', true);
+		}, LOAD_TIMEOUT);
+	}
+	waitForResult();
 
 	function applyTheme(ctx) {
 		if (isObject(ctx) && (ctx.theme === 'dark' || ctx.theme === 'light')) {
@@ -626,7 +710,7 @@ a:hover { text-decoration: underline; }
 		}
 		var params = isObject(msg.params) ? msg.params : null;
 		if (msg.method === 'ui/notifications/tool-result') {
-			render(resultData(params));
+			onToolResult(params);
 		} else if (msg.method === 'ui/notifications/host-context-changed') {
 			applyTheme(params);
 		} else if (hasId) {
@@ -637,10 +721,53 @@ a:hover { text-decoration: underline; }
 	});
 
 	// ChatGPT's Apps SDK puts the result on window.openai instead.
-	if (window.openai && window.openai.toolOutput) render(window.openai.toolOutput);
+	function readOpenAi() {
+		if (!window.openai) return false;
+		var out = window.openai.toolOutput;
+		if (typeof out === 'string') {
+			try { out = JSON.parse(out); } catch (e) { return false; }
+		}
+		if (drawable(out)) { render(out); return true; }
+		// A result that is there but has nothing to draw (an error) ends
+		// the loading too.
+		if (isObject(out) && !drawn) {
+			settled = true;
+			showMessage('error', 'Could not load your trips.', true);
+			return true;
+		}
+		return false;
+	}
+	readOpenAi();
 	window.addEventListener('openai:set-globals', function () {
-		if (window.openai) render(window.openai.toolOutput);
+		if (!window.openai) return;
+		var out = window.openai.toolOutput;
+		// Other globals (theme, display mode) change too: only a new result
+		// redraws, and a card already drawn keeps odd data from breaking it.
+		if (out == null) return;
+		if (drawn) render(out); else readOpenAi();
 	});
+	// Some hosts set window.openai or its toolOutput after the card has
+	// loaded without sending the event: look again for a short while.
+	var polls = 0;
+	var poller = setInterval(function () {
+		polls++;
+		if (settled || polls > 40) { clearInterval(poller); return; }
+		readOpenAi();
+	}, 250);
+
+	// Asks the host for the result again: the handshake once more (hosts
+	// send the result after it), and ChatGPT's toolOutput read again.
+	function retryLoad() {
+		settled = false;
+		var list = document.getElementById('list');
+		clear(list);
+		list.appendChild(el('div', 'empty', 'Loading trips…'));
+		reportSize();
+		waitForResult();
+		if (readOpenAi()) return;
+		initialized = false;
+		handshake();
+	}
 
 	// Some hosts never answer initialize but still wait for "initialized"
 	// before sending the result: after a short wait the card says it anyway.
@@ -656,12 +783,15 @@ a:hover { text-decoration: underline; }
 		asked = -1;
 		reportSize();
 	}
-	request('ui/initialize', {
-		protocolVersion: '2026-01-26',
-		appInfo: { name: 'pats-pretrips-trips-card', version: '1.0.0' },
-		appCapabilities: {},
-	}).then(markInitialized);
-	setTimeout(function () { markInitialized(null); }, 1500);
+	function handshake() {
+		request('ui/initialize', {
+			protocolVersion: '2026-01-26',
+			appInfo: { name: 'pats-pretrips-trips-card', version: '1.0.0' },
+			appCapabilities: {},
+		}).then(markInitialized);
+		setTimeout(function () { markInitialized(null); }, 1500);
+	}
+	handshake();
 
 	if (typeof ResizeObserver !== 'undefined') {
 		var sizes = new ResizeObserver(reportSize);
