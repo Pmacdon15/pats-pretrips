@@ -90,6 +90,12 @@ body {
    scrolls inside itself, since some hosts neither grow the frame to the
    height asked for nor let it scroll. */
 html.fit #app { max-height: 100vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+/* The page itself never scrolls in fit mode (#app does), but #sizer keeps
+   the document as tall as the whole card, so a host that sizes the frame by
+   measuring the page sees the full height and grows it, instead of seeing a
+   card squeezed to the frame and leaving it short. */
+html.fit, html.fit body { overflow: hidden; }
+#sizer { position: absolute; top: 0; left: 0; width: 1px; height: 0; visibility: hidden; pointer-events: none; }
 header { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 h1 { font-size: 15px; margin: 0; }
 .muted { color: var(--muted); font-size: 12px; }
@@ -130,16 +136,26 @@ a:hover { text-decoration: underline; }
 <body>
 <div id="app"><div id="content">
 <header><h1 id="heading">Pat's PreTrips</h1><span class="muted" id="count"></span></header>
-<div class="list" id="list"><div class="empty">Loading trips…</div></div>
+<div class="list" id="list"><div class="empty" id="loading">Loading trips…</div></div>
 </div></div>
+<div id="sizer" aria-hidden="true"></div>
 <script>
 (function () {
 	var SITE = ${JSON.stringify(SITE_URL)};
 	var nextId = 1;
 	var pending = {};
 
+	// A frame posts to the host above it. A page shown on its own (a mobile
+	// app's WebView, with no parent frame) talks to the app through its
+	// native bridge instead, and never posts to itself.
+	var framed = window.parent && window.parent !== window;
 	function send(message) {
-		window.parent.postMessage(Object.assign({ jsonrpc: '2.0' }, message), '*');
+		var msg = Object.assign({ jsonrpc: '2.0' }, message);
+		if (framed) window.parent.postMessage(msg, '*');
+		var bridge = window.ReactNativeWebView;
+		if (bridge && typeof bridge.postMessage === 'function') {
+			try { bridge.postMessage(JSON.stringify(msg)); } catch (e) {}
+		}
 	}
 	function request(method, params) {
 		var id = nextId++;
@@ -460,6 +476,24 @@ a:hover { text-decoration: underline; }
 	// left alone. The new card is built off-screen and swapped in whole, so
 	// odd data never leaves a half-drawn card: if building it fails, the card
 	// says so instead.
+	// The result a host sends: structuredContent, or for hosts that pass on
+	// only the text, the JSON the server also puts in the text content.
+	function resultData(params) {
+		if (!isObject(params)) return null;
+		var result = isObject(params.result) ? params.result : params;
+		if (isObject(result.structuredContent)) return result.structuredContent;
+		var content = Array.isArray(result.content) ? result.content : [];
+		for (var i = 0; i < content.length; i++) {
+			var c = content[i];
+			if (!isObject(c) || c.type !== 'text' || typeof c.text !== 'string') continue;
+			try {
+				var parsed = JSON.parse(c.text);
+				if (isObject(parsed)) return parsed;
+			} catch (e) {}
+		}
+		return null;
+	}
+
 	function render(data) {
 		if (!isObject(data)) return;
 		var defects = Array.isArray(data.open) || Array.isArray(data.repaired);
@@ -480,8 +514,23 @@ a:hover { text-decoration: underline; }
 		}
 		clear(list);
 		list.appendChild(built);
+		drawn = true;
 		reportSize();
 	}
+	var drawn = false;
+
+	// If no result has come after a while, say so and offer the app, rather
+	// than "Loading trips…" forever. A result that comes later still draws.
+	setTimeout(function () {
+		var loading = document.getElementById('loading');
+		if (drawn || !loading) return;
+		clear(loading);
+		loading.appendChild(el('div', null, 'Still loading…'));
+		var hint = el('div', 'hint');
+		hint.appendChild(linkTo('Open PreTrips →', SITE + '/'));
+		loading.appendChild(hint);
+		reportSize();
+	}, 8000);
 
 	function applyTheme(ctx) {
 		if (isObject(ctx) && (ctx.theme === 'dark' || ctx.theme === 'light')) {
@@ -507,8 +556,10 @@ a:hover { text-decoration: underline; }
 		return Math.ceil(document.getElementById('content').getBoundingClientRect().height);
 	}
 	function fit() {
-		var short = window.innerHeight > 0 && window.innerHeight < fullHeight();
+		var full = fullHeight();
+		var short = window.innerHeight > 0 && window.innerHeight < full;
 		document.documentElement.classList.toggle('fit', short);
+		document.getElementById('sizer').style.height = short ? full + 'px' : '0';
 	}
 	function reportSize() {
 		fit();
@@ -548,9 +599,19 @@ a:hover { text-decoration: underline; }
 	// the card or answer its requests. The origin is not checked: it differs
 	// per AI app and is not known in advance, and the parent's page cannot
 	// change while the card is in it (navigating the parent unloads the card).
+	// A page with no parent frame (a mobile app's WebView) gets the app's
+	// messages injected with no source window (or itself as the source);
+	// those are taken only then, never in a frame.
+	function fromHost(source) {
+		if (framed) return source === window.parent;
+		return source === null || source === window;
+	}
 	window.addEventListener('message', function (event) {
-		if (event.source !== window.parent) return;
+		if (!fromHost(event.source)) return;
 		var msg = event.data;
+		if (typeof msg === 'string') {
+			try { msg = JSON.parse(msg); } catch (e) { return; }
+		}
 		if (!isObject(msg) || msg.jsonrpc !== '2.0') return;
 		var hasId = typeof msg.id === 'number' || typeof msg.id === 'string';
 		if (typeof msg.method !== 'string') {
@@ -565,7 +626,7 @@ a:hover { text-decoration: underline; }
 		}
 		var params = isObject(msg.params) ? msg.params : null;
 		if (msg.method === 'ui/notifications/tool-result') {
-			if (params) render(params.structuredContent);
+			render(resultData(params));
 		} else if (msg.method === 'ui/notifications/host-context-changed') {
 			applyTheme(params);
 		} else if (hasId) {
@@ -581,19 +642,26 @@ a:hover { text-decoration: underline; }
 		if (window.openai) render(window.openai.toolOutput);
 	});
 
-	request('ui/initialize', {
-		protocolVersion: '2026-01-26',
-		appInfo: { name: 'pats-pretrips-trips-card', version: '1.0.0' },
-		appCapabilities: {},
-	}).then(function (res) {
-		var ctx = isObject(res.result) ? res.result.hostContext : null;
+	// Some hosts never answer initialize but still wait for "initialized"
+	// before sending the result: after a short wait the card says it anyway.
+	var initialized = false;
+	function markInitialized(res) {
+		if (initialized) return;
+		initialized = true;
+		var ctx = isObject(res) && isObject(res.result) ? res.result.hostContext : null;
 		applyTheme(ctx);
 		notify('ui/notifications/initialized');
 		// Hosts may drop what the card sent before it was initialized (a
 		// result drawn early, from window.openai), so say the height again.
 		asked = -1;
 		reportSize();
-	});
+	}
+	request('ui/initialize', {
+		protocolVersion: '2026-01-26',
+		appInfo: { name: 'pats-pretrips-trips-card', version: '1.0.0' },
+		appCapabilities: {},
+	}).then(markInitialized);
+	setTimeout(function () { markInitialized(null); }, 1500);
 
 	if (typeof ResizeObserver !== 'undefined') {
 		var sizes = new ResizeObserver(reportSize);
