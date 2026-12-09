@@ -1,5 +1,5 @@
 /*
- * Sentry error reporting (issue #100). Sentry alerts create Linear issues,
+ * Sentry error reporting. Sentry alerts create Linear issues,
  * which sync to GitHub with the `claude` label and start the Claude Code
  * workflow (.github/workflows/claude.yml).
  *

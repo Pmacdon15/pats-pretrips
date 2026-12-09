@@ -1,4 +1,4 @@
-# Auto-fix pipeline: setup guide (issue #100)
+# Auto-fix pipeline: setup guide
 
 **What it does:** an error happens on patspretrips.ca → **Sentry** catches it →
 Sentry creates a **Linear** issue → Linear copies it to a **GitHub issue** with
@@ -21,7 +21,7 @@ one needs something from the step before. It takes about 30–45 minutes.
 > - Sentry organization: **`pat-mac`** (its URL is pat-mac.sentry.io)
 > - Sentry project slug: **`pats-pretrips`**
 > - Label (in Linear *and* GitHub): **`claude`** (all lowercase)
-> - GitHub secrets: **`CLAUDE_CODE_OAUTH_TOKEN`**, **`SENTRY_READ_TOKEN`**
+> - GitHub secrets: **`CLAUDE_CODE_OAUTH_TOKEN`**, **`SENTRY_READ_TOKEN`**, **`SENTRY_WRITE_TOKEN`**
 > - Vercel variables: **`NEXT_PUBLIC_SENTRY_DSN`**, **`SENTRY_AUTH_TOKEN`**
 
 ---
@@ -209,6 +209,36 @@ when it found the error. Otherwise it says why: no secret, no matching issue,
 or an HTTP error (401/403 means the token or its scopes are wrong). The run
 carries on either way.
 
+
+### 5.8 Let the pipeline update Sentry (recommended)
+
+After each run, the workflow updates the Sentry issue so it matches what
+Claude did. Claude never gets this token: it's used in a separate job on a
+fresh runner (`sentry-status` in `claude.yml`, and `sentry-resolve.yml`).
+
+| What Claude did | GitHub / Linear | Sentry |
+| --- | --- | --- |
+| Opened a draft PR | Linear → **In Review** | Note linking the PR |
+| Found no code bug (e.g. a test error): commented and closed the issue as *not planned* | Comment and close sync to Linear | **Archived** until it escalates, with a note |
+| Real bug, no safe fix: commented, issue left open | Comment syncs to Linear | Note linking the issue |
+| You **merged** its PR | Issue closes, Linear → **Done** | **Resolved**, with a note (reopens if the error comes back) |
+
+Linear needs no token: its GitHub sync carries the comments, open or closed
+state and PRs.
+
+1. In Sentry (**https://pat-mac.sentry.io**): avatar → **User Settings** →
+   **Personal Tokens** → **Create New Token**, name `github-claude-write`.
+   Permissions: **Issue & Event: Read & Write**, **Project: Read**,
+   **Organization: Read**; everything else No Access. Copy it.
+2. In GitHub: **Settings** → **Secrets and variables** → **Actions** →
+   **New repository secret**. Name: **`SENTRY_WRITE_TOKEN`**. The same token
+   works for all your repos.
+
+**Check it worked:** after a run, open the **sentry-status** job's step
+**Update the Sentry issue**. It prints e.g. `Sentry PATS-PRETRIPS-5:
+not-a-bug, status ignored, note added.`, and the note shows on the Sentry
+issue. Without the secret it prints that Sentry is not updated.
+
 ---
 
 ## Step 6: Connect Sentry to Linear, and add the alert
@@ -247,15 +277,17 @@ You need one real error from production. The easiest way:
    **`PIPELINE_TEST_EMAILS`** Vercel variable (emails separated by commas;
    unset lets nobody in), open **https://patspretrips.ca/pipeline-test** and
    press **Send test error**. Each press opens a new Sentry issue
-   "Error: Pipeline test (issue #100): sent at …".
+   "Error: Pipeline test: sent at …".
 2. Within a minute or two you should see:
    - **Sentry** → *Issues*: a new "Pipeline test" issue
    - **Linear**: a new PAT issue with the `claude` label (from the alert)
    - **GitHub** → *Issues*: the synced issue with the `claude` label
    - **GitHub** → *Actions*: a **Claude Code** run
-   - A draft PR. Here there's nothing to fix, so Claude should say so in
-     the issue instead. **Close the PR and issue** when you've checked it all.
-3. Resolve the test issue in Sentry (**Resolve** button on the issue page).
+   - **No PR**: it's a test error, so there's nothing to fix. Claude comments
+     on the issue (naming the Sentry issue) and closes it as *not planned*;
+     Linear shows the comment and closes the ticket.
+   - **Sentry**: with `SENTRY_WRITE_TOKEN` set (5.8), the test issue is
+     archived with a note. Without it, resolve it yourself.
 
 If it stops partway, the table shows where:
 
@@ -277,4 +309,6 @@ If it stops partway, the table shows where:
   repo collaborators can trigger it, not outsiders on this public repo.
 - **Manually send any issue to Claude** by adding the `claude` label in GitHub
   or Linear.
-- **Merging** the PR closes the GitHub issue, and Linear moves the ticket to **Done**.
+- **Merging** the PR closes the GitHub issue, and Linear moves the ticket to **Done**, and Sentry resolves the error.
+- **No PR?** Claude comments on the issue instead. If the error isn't a code
+  bug it closes the issue as *not planned* and Sentry archives the error.

@@ -5,11 +5,11 @@ import { Button } from '@/components/ui/button'
 
 /**
  * Sends a fake error to Sentry on demand, to check the Sentry → Linear →
- * GitHub → Claude auto-fix pipeline end to end (issue #100). Each click
+ * GitHub → Claude auto-fix pipeline end to end. Each click
  * sends one error, with the time in the message so Sentry opens a new issue
  * instead of grouping it with the last test.
  */
-export const PIPELINE_TEST_MESSAGE = 'Pipeline test (issue #100)'
+export const PIPELINE_TEST_MESSAGE = 'Pipeline test'
 
 export default function SendTestError({
 	allowedPromise,
