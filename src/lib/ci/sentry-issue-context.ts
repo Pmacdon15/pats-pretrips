@@ -10,8 +10,20 @@
  * and URLs lose their query strings. Run by scripts/sentry-issue-context.ts.
  */
 
-/** GETs a Sentry API path (from `/api/0`) and returns the parsed JSON. */
-export type SentryFetch = (path: string) => Promise<unknown>
+/** A write to the Sentry API: a JSON body sent with PUT or POST. */
+export interface SentryWrite {
+	method: 'PUT' | 'POST'
+	body: unknown
+}
+
+/**
+ * Calls a Sentry API path (from `/api/0`) and returns the parsed JSON: a GET,
+ * or the write given.
+ */
+export type SentryFetch = (
+	path: string,
+	write?: SentryWrite,
+) => Promise<unknown>
 
 export interface SentryIssue {
 	id: string
@@ -223,15 +235,15 @@ export function formatContext(issue: SentryIssue, event: SentryEvent): string {
 	if (crumbs.length) {
 		lines.push(
 			'',
-			'## Breadcrumbs (oldest first, last ' +
-				`${MAX_BREADCRUMBS} at most)`,
+			`## Breadcrumbs (oldest first, last ${MAX_BREADCRUMBS} at most)`,
 			...crumbs.map(formatBreadcrumb),
 		)
 	}
 	return `${lines.join('\n')}\n`
 }
 
-async function findIssue(
+/** The Sentry issue behind a GitHub issue, from a link, short ID or title. */
+export async function findSentryIssue(
 	fetchSentry: SentryFetch,
 	org: string,
 	project: string,
@@ -275,7 +287,13 @@ export async function buildSentryContext({
 	body,
 }: ContextInput): Promise<string> {
 	try {
-		const issue = await findIssue(fetchSentry, org, project, title, body)
+		const issue = await findSentryIssue(
+			fetchSentry,
+			org,
+			project,
+			title,
+			body,
+		)
 		if (!issue) {
 			return `No Sentry issue in ${org}/${project} matches this GitHub issue's title, so there is no Sentry data for it.\n`
 		}
@@ -296,12 +314,20 @@ export function createSentryFetch(
 	org: string,
 	fetchImpl: typeof fetch = fetch,
 ): SentryFetch {
-	return async (path) => {
+	return async (path, write) => {
+		const authorization = `Bearer ${token}`
 		const response = await fetchImpl(
 			`https://${org}.sentry.io/api/0${path}`,
-			{
-				headers: { Authorization: `Bearer ${token}` },
-			},
+			write
+				? {
+						method: write.method,
+						headers: {
+							Authorization: authorization,
+							'Content-Type': 'application/json',
+						},
+						body: JSON.stringify(write.body),
+					}
+				: { headers: { Authorization: authorization } },
 		)
 		if (!response.ok) {
 			throw new Error(`HTTP ${response.status} from Sentry for ${path}`)
