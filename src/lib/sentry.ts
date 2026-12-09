@@ -1,6 +1,6 @@
 /*
- * Sentry error reporting. Sentry alerts create Linear issues,
- * which sync to GitHub with the `claude` label and start the Claude Code
+ * Sentry error reporting. .github/workflows/sentry-poll.yml opens a GitHub
+ * issue for each new error and starts the Claude Code
  * workflow (.github/workflows/claude.yml).
  *
  * Errors only: no tracing, replays or logs, and no personal data. Reporting

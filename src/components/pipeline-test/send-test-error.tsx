@@ -4,7 +4,7 @@ import { use, useState } from 'react'
 import { Button } from '@/components/ui/button'
 
 /**
- * Sends a fake error to Sentry on demand, to check the Sentry → Linear →
+ * Sends a fake error to Sentry on demand, to check the Sentry →
  * GitHub → Claude auto-fix pipeline end to end. Each click
  * sends one error, with the time in the message so Sentry opens a new issue
  * instead of grouping it with the last test.
