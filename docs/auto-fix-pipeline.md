@@ -1,14 +1,17 @@
 # Auto-fix pipeline: setup guide
 
 **What it does:** an error happens on patspretrips.ca → **Sentry** catches it →
-Sentry creates a **Linear** issue → Linear copies it to a **GitHub issue** with
-the `claude` label → a **GitHub Action** runs Claude Code → Claude opens a
-**draft pull request** with the fix → **you** review and merge.
+every 10 minutes a **GitHub Action** (`sentry-poll.yml`) asks Sentry for new
+errors and opens a **GitHub issue** for each (label `claude` and `bug`,
+assigned to you, with the Sentry details) → it starts **Claude Code** → Claude
+opens a **draft pull request** with the fix → **you** review and merge. No
+Linear, no Sentry alert, and it works on Sentry's free plan.
 
 **Already done in code (this branch):**
 
 | File | What it does |
 | --- | --- |
+| `.github/workflows/sentry-poll.yml`, `scripts/sentry-poll.ts` | Every 10 minutes: opens an issue for each new production error in Sentry (last 24 hours, up to 5 a run) and starts Claude on it. Skips errors that already have an issue. |
 | `.github/workflows/claude.yml` | The GitHub Action. Starts when an issue gets the `claude` label, or when you comment `@claude` on an issue or PR. |
 | `src/instrumentation.ts`, `src/instrumentation-client.ts`, `src/app/global-error.tsx`, `src/lib/sentry.ts` | Sends errors to Sentry, from the server and the browser. Errors only, no personal data. |
 | `next.config.ts` | Uploads source maps to Sentry during the Vercel build, so stack traces show real code. |
@@ -20,7 +23,7 @@ one needs something from the step before. It takes about 30–45 minutes.
 > Names to get exactly right (the code expects them):
 > - Sentry organization: **`pat-mac`** (its URL is pat-mac.sentry.io)
 > - Sentry project slug: **`pats-pretrips`**
-> - Label (in Linear *and* GitHub): **`claude`** (all lowercase)
+> - GitHub label: **`claude`** (all lowercase)
 > - GitHub secrets: **`CLAUDE_CODE_OAUTH_TOKEN`**, **`SENTRY_READ_TOKEN`**, **`SENTRY_WRITE_TOKEN`**
 > - Vercel variables: **`NEXT_PUBLIC_SENTRY_DSN`**, **`SENTRY_AUTH_TOKEN`**
 
@@ -76,42 +79,9 @@ In the left sidebar under **Issues**, you shouldn't see an error about
 
 ---
 
-## Step 3: Set up Linear
+## Step 3 and 4: (removed)
 
-✅ **Done.** The workspace and the team **Patrick MacDonald** (key `PAT`) exist,
-and Claude created the workspace label **`claude`**. In the steps below,
-"the PAT team" means that team.
-
----
-
-## Step 4: Connect Linear to GitHub (two-way issue sync)
-
-1. In Linear, go to **Settings** → **Integrations** (left menu, under
-   *Workspace* or *Features*) → **GitHub** → **Connect** (or **Enable**).
-2. GitHub opens and asks you to install the **Linear** GitHub App. Choose
-   **Only select repositories** → **Pmacdon15/pats-pretrips** → **Install**.
-   This also gives Linear PR links ("PR opened → In Review", "merged → Done").
-3. Back in Linear's GitHub settings, find **GitHub Issues** (the section is
-   called *"Sync GitHub issues"* or *"Linear ↔ GitHub Issues"*). Click **Add
-   repository** / **Connect repository**:
-   - Repository: **Pmacdon15/pats-pretrips**
-   - Team: **Patrick MacDonald (PAT)**
-   - Sync direction: **Bidirectional** (two-way)
-   - Save.
-4. Under the same GitHub integration page, find **Workflow** / **Pull request
-   automations** for the PAT team and set:
-   - On **PR open** (draft and ready) → **In Review**
-   - On **PR merge** → **Done**
-
-**Check it worked:** in Linear, create a test issue in the PAT team with the
-`claude` label. Within a minute it should appear at
-**github.com/Pmacdon15/pats-pretrips/issues**, **with the `claude` label**.
-
-- If it appears **without** the label, check the Linear label is spelled
-  exactly `claude`: labels sync by matching names.
-- If it doesn't appear at all, the sync direction isn't bidirectional. Go back to 4.3.
-- **Close that test issue** in GitHub **before** doing Step 5. Otherwise, once
-  the Action is set up, adding the label again would start a real run.
+Linear is no longer used. The poller opens GitHub issues itself.
 
 ---
 
@@ -180,15 +150,14 @@ claude setup-token
 | No run in the Actions tab | The label isn't exactly `claude`, or the workflow isn't on `main` yet (Step 0). |
 | Run skipped (grey) | Expected for unrelated labels and comments. Check you used the `claude` label. |
 | Fails with "authentication" / "OAuth" error | The secret name or value is wrong. Redo 5.3–5.4. |
-| Fails at "Workflow initiated by non-human actor: …" | The label was added by a bot with a different name (Linear's is `linear-code`, already allowed). Copy the bot name from the error and add it to `allowed_bots:` in `.github/workflows/claude.yml` (comma separated). |
+| Fails at "Workflow initiated by non-human actor: …" | The label was added by a bot with a different name (the poller's is `github-actions`, already allowed). Copy the bot name from the error and add it to `allowed_bots:` in `.github/workflows/claude.yml` (comma separated). |
 | PR can't merge: "Commits must have verified signatures" | The workflow needs `use_commit_signing: true` (already set). For an older unsigned PR, use **Squash and merge**: GitHub signs the squash commit. |
 | Claude pushes the branch but no PR appears | Step 5.5 isn't saved, or the Claude app (5.2) isn't installed. |
 
 ### 5.7 Let Claude read the Sentry error (recommended)
 
-Linear copies Sentry's issues to GitHub with a title and **no body**, so
-without this Claude only sees the error's title. With it, the workflow looks
-up the Sentry issue and gives Claude its stack trace, breadcrumbs and tags
+**Required for the poller:** it reads new errors with this token. In each
+Claude run the workflow also looks up the Sentry issue and gives Claude its stack trace, breadcrumbs and tags
 (`scripts/sentry-issue-context.ts`). It finds the issue from a Sentry link or
 short ID (e.g. `PATS-PRETRIPS-1A`) in the issue, otherwise by matching the
 title against the project's Sentry issues from the last 90 days.
@@ -216,15 +185,12 @@ After each run, the workflow updates the Sentry issue so it matches what
 Claude did. Claude never gets this token: it's used in a separate job on a
 fresh runner (`sentry-status` in `claude.yml`, and `sentry-resolve.yml`).
 
-| What Claude did | GitHub / Linear | Sentry |
+| What Claude did | GitHub | Sentry |
 | --- | --- | --- |
-| Opened a draft PR | Linear → **In Review** | Note linking the PR |
-| Found no code bug (e.g. a test error): commented and closed the issue as *not planned* | Comment and close sync to Linear | **Resolved**, with a note (reopens if the error comes back) |
-| Real bug, no safe fix: commented, issue left open | Comment syncs to Linear | Note linking the issue |
-| You **merged** its PR | Issue closes, Linear → **Done** | **Resolved**, with a note (reopens if the error comes back) |
-
-Linear needs no token: its GitHub sync carries the comments, open or closed
-state and PRs.
+| Opened a draft PR | Draft PR, `Closes #<n>` | Note linking the PR |
+| Found no code bug (e.g. a test error): commented and closed the issue as *not planned* | Comment, issue closed | **Resolved**, with a note (reopens if the error comes back) |
+| Real bug, no safe fix: commented, issue left open | Comment, issue open | Note linking the issue |
+| You **merged** its PR | Issue closes | **Resolved**, with a note (reopens if the error comes back) |
 
 1. In Sentry (**https://pat-mac.sentry.io**): avatar → **User Settings** →
    **Personal Tokens** → **Create New Token**, name `github-claude-write`.
@@ -241,31 +207,20 @@ issue. Without the secret it prints that Sentry is not updated.
 
 ---
 
-## Step 6: Connect Sentry to Linear, and add the alert
+## Step 6: Turn on the poller
 
-1. In Sentry: **Settings** → **Integrations** (left menu, under *Organization*).
-2. Search **Linear** → click it → **Install** (or **Add Installation**) →
-   approve in the Linear pop-up and pick your Linear workspace.
-3. Now create the alert. Left sidebar → **Alerts** → **Create Alert**
-   (top right).
-4. Choose **Issues** (an alert on issue events, not metrics or uptime) →
-   **Set Conditions**.
-5. Fill in the form:
-   - **Project:** `pats-pretrips`
-   - **Environment:** `production`, so preview-deploy errors don't create tickets
-   - **WHEN:** *A new issue is created*. Fires once per new kind of error,
-     not on every repeat, so the board doesn't fill up.
-   - **IF** (optional, recommended): *The issue's category is equal to Error*
-   - **THEN:** **Create a Linear issue** (it's there once step 2 is done)
-     - Team: **Patrick MacDonald (PAT)**
-     - Labels: **`claude`**
-   - **Action interval:** *1 day*
-   - **Alert name:** `New production error → Linear (Claude auto-fix)`
-6. Click **Save Rule**.
+✅ **Nothing to set up** once `SENTRY_READ_TOKEN` (5.7) is saved and this is
+merged. `sentry-poll.yml` runs every 10 minutes (GitHub can run it a few
+minutes late).
 
-> To stop sending errors to Claude without removing anything, open
-> **Alerts**, click this rule, and use **Disable**. Errors still collect
-> in Sentry.
+- **Run it now:** **Actions** → **Sentry poll** → **Run workflow**.
+- **Pause it:** **Actions** → **Sentry poll** → **⋯** → **Disable workflow**.
+  Errors still collect in Sentry.
+- It only looks at **production** errors first seen in the **last 24 hours**
+  that are **unresolved**, and opens at most **5 issues a run**; the rest wait
+  for the next run. An error is skipped when an issue from the last 2 days
+  already names its short ID (e.g. `PATS-PRETRIPS-1A`) or has its exact title.
+- Sentry alerts to Linear are turned off; nothing else in Sentry is needed.
 
 ---
 
@@ -280,12 +235,11 @@ You need one real error from production. The easiest way:
    "Error: Pipeline test: sent at …".
 2. Within a minute or two you should see:
    - **Sentry** → *Issues*: a new "Pipeline test" issue
-   - **Linear**: a new PAT issue with the `claude` label (from the alert)
-   - **GitHub** → *Issues*: the synced issue with the `claude` label
+   - **GitHub** → *Issues*, within 10 minutes (or run **Sentry poll** by
+     hand): a new issue with the `claude` and `bug` labels, assigned to you
    - **GitHub** → *Actions*: a **Claude Code** run
    - **No PR**: it's a test error, so there's nothing to fix. Claude comments
-     on the issue (naming the Sentry issue) and closes it as *not planned*;
-     Linear shows the comment and closes the ticket.
+     on the issue (naming the Sentry issue) and closes it as *not planned*.
    - **Sentry**: with `SENTRY_WRITE_TOKEN` set (5.8), the test issue is
      resolved with a note. Without it, resolve it yourself.
 
@@ -294,9 +248,7 @@ If it stops partway, the table shows where:
 | Stops at… | Check |
 | --- | --- |
 | Nothing in Sentry | Step 2: DSN variable set for Production, and you redeployed. Ad blockers don't matter (events go through `/monitoring`). |
-| Sentry issue but no Linear issue | Step 6: alert environment is `production`, the action is *Create a Linear issue*, the integration is installed. Open the alert rule → its history shows if it fired. |
-| Linear issue but no GitHub issue | Step 4.3: the repo is connected to the **PAT** team with **bidirectional** sync. |
-| GitHub issue but no `claude` label | Step 4 / 5.1: label exists in both, spelled the same. |
+| Sentry issue but no GitHub issue | **Actions** → **Sentry poll**: open the latest run's log. It says what it found, or why not (no `SENTRY_READ_TOKEN`, HTTP 401/403 = token scopes). The error must be in `production`. |
 | Label but no Action run | See the table in Step 5.6. |
 
 ---
@@ -307,8 +259,7 @@ If it stops partway, the table shows where:
 - **Review every PR.** Nothing merges itself. Check the CI checks are green.
 - **Ask for changes** by commenting `@claude …` on the PR. Only you and other
   repo collaborators can trigger it, not outsiders on this public repo.
-- **Manually send any issue to Claude** by adding the `claude` label in GitHub
-  or Linear.
-- **Merging** the PR closes the GitHub issue, and Linear moves the ticket to **Done**, and Sentry resolves the error.
+- **Manually send any issue to Claude** by adding the `claude` label in GitHub.
+- **Merging** the PR closes the GitHub issue and Sentry resolves the error.
 - **No PR?** Claude comments on the issue instead. If the error isn't a code
   bug it closes the issue as *not planned* and Sentry resolves the error.
