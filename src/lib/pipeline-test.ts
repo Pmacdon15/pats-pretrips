@@ -1,7 +1,7 @@
 import { getDriverEmail } from '@/lib/auth'
 
 /*
- * Who may send test errors from /pipeline-test (issue #100). The list is the
+ * Who may send test errors from /pipeline-test. The list is the
  * PIPELINE_TEST_EMAILS environment variable: emails separated by commas,
  * matched without regard to case. Unset or empty lets nobody in. Only the
  * yes/no answer leaves the server, never the list.

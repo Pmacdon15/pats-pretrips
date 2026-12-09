@@ -1,4 +1,4 @@
-# Auto-fix pipeline: setup guide (issue #100)
+# Auto-fix pipeline: setup guide
 
 **What it does:** an error happens on patspretrips.ca → **Sentry** catches it →
 Sentry creates a **Linear** issue → Linear copies it to a **GitHub issue** with
@@ -277,7 +277,7 @@ You need one real error from production. The easiest way:
    **`PIPELINE_TEST_EMAILS`** Vercel variable (emails separated by commas;
    unset lets nobody in), open **https://patspretrips.ca/pipeline-test** and
    press **Send test error**. Each press opens a new Sentry issue
-   "Error: Pipeline test (issue #100): sent at …".
+   "Error: Pipeline test: sent at …".
 2. Within a minute or two you should see:
    - **Sentry** → *Issues*: a new "Pipeline test" issue
    - **Linear**: a new PAT issue with the `claude` label (from the alert)

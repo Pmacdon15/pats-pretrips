@@ -1,6 +1,6 @@
 name: Claude Code
 
-# Auto-fix pipeline (issue #100): Sentry -> Linear -> GitHub issue with the
+# Auto-fix pipeline: Sentry -> Linear -> GitHub issue with the
 # `claude` label -> Claude Code fixes it and opens a draft PR for review.
 # Follow-ups: comment `@claude ...` on the issue or PR to run it again.
 

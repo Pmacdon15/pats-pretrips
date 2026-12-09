@@ -4,7 +4,7 @@ import SendTestError from '@/components/pipeline-test/send-test-error'
 import { canDriverSendPipelineTest } from '@/lib/pipeline-test'
 
 /*
- * Tester page for the auto-fix pipeline (issue #100): signed-in users can
+ * Tester page for the auto-fix pipeline: signed-in users can
  * send a fake error to Sentry from here, if their email is in
  * PIPELINE_TEST_EMAILS (src/lib/pipeline-test.ts). Behind Clerk
  * (src/proxy.ts) and out of search and the sitemap.
