@@ -21,7 +21,7 @@ one needs something from the step before. It takes about 30–45 minutes.
 > - Sentry organization: **`landscapefriend`** (shown as "PatMac"; the name changed, the URL slug did not)
 > - Sentry project slug: **`pats-pretrips`**
 > - Label (in Linear *and* GitHub): **`claude`** (all lowercase)
-> - GitHub secret: **`CLAUDE_CODE_OAUTH_TOKEN`**
+> - GitHub secrets: **`CLAUDE_CODE_OAUTH_TOKEN`**, **`SENTRY_READ_TOKEN`**
 > - Vercel variables: **`NEXT_PUBLIC_SENTRY_DSN`**, **`SENTRY_AUTH_TOKEN`**
 
 ---
@@ -183,6 +183,31 @@ claude setup-token
 | Fails at "Workflow initiated by non-human actor: …" | The label was added by a bot with a different name (Linear's is `linear-code`, already allowed). Copy the bot name from the error and add it to `allowed_bots:` in `.github/workflows/claude.yml` (comma separated). |
 | PR can't merge: "Commits must have verified signatures" | The workflow needs `use_commit_signing: true` (already set). For an older unsigned PR, use **Squash and merge**: GitHub signs the squash commit. |
 | Claude pushes the branch but no PR appears | Step 5.5 isn't saved, or the Claude app (5.2) isn't installed. |
+
+### 5.7 Let Claude read the Sentry error (recommended)
+
+Linear copies Sentry's issues to GitHub with a title and **no body**, so
+without this Claude only sees the error's title. With it, the workflow looks
+up the Sentry issue and gives Claude its stack trace, breadcrumbs and tags
+(`scripts/sentry-issue-context.ts`). It finds the issue from a Sentry link or
+short ID (e.g. `PATS-PRETRIPS-1A`) in the issue, otherwise by matching the
+title against unresolved Sentry issues.
+
+1. In Sentry (**https://landscapefriend.sentry.io**): your avatar →
+   **User Settings** → **Personal Tokens** → **Create New Token**.
+   (The `sntrys_` organization token from Step 1 can't read issues, so it
+   won't work here.)
+2. Name it `github-claude-read`. Scopes: **Read** for **Issue & Event**,
+   **Project** and **Organization**; nothing else. Create it and copy it.
+3. In GitHub: **Settings** → **Secrets and variables** → **Actions** →
+   **New repository secret**. Name: **`SENTRY_READ_TOKEN`**. Paste the
+   token. **Add secret**.
+
+**Check it worked:** in the next **Claude Code** run, open the step
+**Fetch the Sentry error for this issue**. It prints `# Sentry PATS-PRETRIPS-…`
+when it found the error. Otherwise it says why: no secret, no matching issue,
+or an HTTP error (401/403 means the token or its scopes are wrong). The run
+carries on either way.
 
 ---
 
