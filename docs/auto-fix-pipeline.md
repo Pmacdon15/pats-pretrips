@@ -219,7 +219,7 @@ fresh runner (`sentry-status` in `claude.yml`, and `sentry-resolve.yml`).
 | What Claude did | GitHub / Linear | Sentry |
 | --- | --- | --- |
 | Opened a draft PR | Linear → **In Review** | Note linking the PR |
-| Found no code bug (e.g. a test error): commented and closed the issue as *not planned* | Comment and close sync to Linear | **Archived** until it escalates, with a note |
+| Found no code bug (e.g. a test error): commented and closed the issue as *not planned* | Comment and close sync to Linear | **Resolved**, with a note (reopens if the error comes back) |
 | Real bug, no safe fix: commented, issue left open | Comment syncs to Linear | Note linking the issue |
 | You **merged** its PR | Issue closes, Linear → **Done** | **Resolved**, with a note (reopens if the error comes back) |
 
@@ -236,7 +236,7 @@ state and PRs.
 
 **Check it worked:** after a run, open the **sentry-status** job's step
 **Update the Sentry issue**. It prints e.g. `Sentry PATS-PRETRIPS-5:
-not-a-bug, status ignored, note added.`, and the note shows on the Sentry
+not-a-bug, status resolved, note added.`, and the note shows on the Sentry
 issue. Without the secret it prints that Sentry is not updated.
 
 ---
@@ -287,7 +287,7 @@ You need one real error from production. The easiest way:
      on the issue (naming the Sentry issue) and closes it as *not planned*;
      Linear shows the comment and closes the ticket.
    - **Sentry**: with `SENTRY_WRITE_TOKEN` set (5.8), the test issue is
-     archived with a note. Without it, resolve it yourself.
+     resolved with a note. Without it, resolve it yourself.
 
 If it stops partway, the table shows where:
 
@@ -311,4 +311,4 @@ If it stops partway, the table shows where:
   or Linear.
 - **Merging** the PR closes the GitHub issue, and Linear moves the ticket to **Done**, and Sentry resolves the error.
 - **No PR?** Claude comments on the issue instead. If the error isn't a code
-  bug it closes the issue as *not planned* and Sentry archives the error.
+  bug it closes the issue as *not planned* and Sentry resolves the error.
