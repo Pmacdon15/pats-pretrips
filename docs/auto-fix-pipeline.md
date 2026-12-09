@@ -18,7 +18,7 @@ the `claude` label → a **GitHub Action** runs Claude Code → Claude opens a
 one needs something from the step before. It takes about 30–45 minutes.
 
 > Names to get exactly right (the code expects them):
-> - Sentry organization: **`landscapefriend`** (shown as "PatMac"; the name changed, the URL slug did not)
+> - Sentry organization: **`pat-mac`** (its URL is pat-mac.sentry.io)
 > - Sentry project slug: **`pats-pretrips`**
 > - Label (in Linear *and* GitHub): **`claude`** (all lowercase)
 > - GitHub secrets: **`CLAUDE_CODE_OAUTH_TOKEN`**, **`SENTRY_READ_TOKEN`**
@@ -42,7 +42,7 @@ merging first is safe.
 
 **You only need the auth token (for readable stack traces):**
 
-1. Go to **https://landscapefriend.sentry.io**.
+1. Go to **https://pat-mac.sentry.io**.
 2. **Settings** → **Developer Settings** → **Organization Tokens** (some
    accounts show it as *Auth Tokens* under your organization).
 3. Click **Create New Token**, name it `vercel-pats-pretrips`, click **Create**.
@@ -191,9 +191,9 @@ without this Claude only sees the error's title. With it, the workflow looks
 up the Sentry issue and gives Claude its stack trace, breadcrumbs and tags
 (`scripts/sentry-issue-context.ts`). It finds the issue from a Sentry link or
 short ID (e.g. `PATS-PRETRIPS-1A`) in the issue, otherwise by matching the
-title against unresolved Sentry issues.
+title against the project's Sentry issues from the last 90 days.
 
-1. In Sentry (**https://landscapefriend.sentry.io**): your avatar →
+1. In Sentry (**https://pat-mac.sentry.io**): your avatar →
    **User Settings** → **Personal Tokens** → **Create New Token**.
    (The `sntrys_` organization token from Step 1 can't read issues, so it
    won't work here.)

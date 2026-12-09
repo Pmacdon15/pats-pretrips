@@ -23,7 +23,7 @@ if (!out) {
 }
 
 const token = process.env.SENTRY_READ_TOKEN
-const org = process.env.SENTRY_ORG || 'landscapefriend'
+const org = process.env.SENTRY_ORG || 'pat-mac'
 const project = process.env.SENTRY_PROJECT || 'pats-pretrips'
 
 const markdown = token

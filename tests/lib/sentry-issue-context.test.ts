@@ -11,7 +11,7 @@ import {
 	stripQuery,
 } from '@/lib/ci/sentry-issue-context'
 
-const ORG = 'landscapefriend'
+const ORG = 'pat-mac'
 const PROJECT = 'pats-pretrips'
 
 const issue = (over: Partial<SentryIssue> = {}): SentryIssue => ({
@@ -31,7 +31,7 @@ describe('findIssueRef', () => {
 	it('finds an issue link, with or without the organizations path', () => {
 		expect(
 			findIssueRef(
-				'see https://landscapefriend.sentry.io/issues/123/?project=1',
+				'see https://pat-mac.sentry.io/issues/123/?project=1',
 				PROJECT,
 			),
 		).toEqual({ id: '123' })
@@ -171,7 +171,7 @@ describe('formatContext', () => {
 		const markdown = formatContext(
 			issue({
 				shortId: 'PATS-PRETRIPS-3',
-				permalink: 'https://landscapefriend.sentry.io/issues/42/',
+				permalink: 'https://pat-mac.sentry.io/issues/42/',
 				culprit: 'outer(src/app/a.tsx)',
 				level: 'error',
 				count: '5',
@@ -185,7 +185,7 @@ describe('formatContext', () => {
 			[
 				'# Sentry PATS-PRETRIPS-3: TypeError: x is undefined',
 				'',
-				'- Link: https://landscapefriend.sentry.io/issues/42/',
+				'- Link: https://pat-mac.sentry.io/issues/42/',
 				'- Culprit: outer(src/app/a.tsx)',
 				'- Level: error',
 				'- Events: 5',
@@ -282,7 +282,7 @@ describe('buildSentryContext', () => {
 			...base,
 			fetchSentry,
 			title: 't',
-			body: 'https://landscapefriend.sentry.io/issues/7/',
+			body: 'https://pat-mac.sentry.io/issues/7/',
 		})
 		expect(markdown).toBe('# Sentry 7: TypeError: x is undefined\n\n')
 	})
@@ -304,7 +304,7 @@ describe('buildSentryContext', () => {
 
 	it('matches by title, or says when nothing matches', async () => {
 		const fetchSentry = fakeSentry({
-			[`/projects/${ORG}/${PROJECT}/issues/?query=is:unresolved&limit=100`]:
+			[`/projects/${ORG}/${PROJECT}/issues/?query=lastSeen:-90d&limit=100`]:
 				[issue({ id: '9', title: 'Error: boom' })],
 			[latest('9')]: {},
 		})
@@ -353,7 +353,7 @@ describe('createSentryFetch', () => {
 		const fetchSentry = createSentryFetch('tok', ORG, fetchImpl)
 		expect(await fetchSentry('/x/')).toEqual({ ok: 1 })
 		expect(fetchImpl).toHaveBeenCalledWith(
-			'https://landscapefriend.sentry.io/api/0/x/',
+			'https://pat-mac.sentry.io/api/0/x/',
 			{ headers: { Authorization: 'Bearer tok' } },
 		)
 	})

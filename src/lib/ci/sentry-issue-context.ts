@@ -250,9 +250,10 @@ async function findIssue(
 		)) as { group: SentryIssue }
 		return found.group
 	}
-	// No link: match the title against the project's newest unresolved issues.
+	// No link: match the title against the project's issues from the last 90
+	// days, resolved ones included (an issue can be resolved before Claude runs).
 	const issues = (await fetchSentry(
-		`/projects/${org}/${project}/issues/?query=is:unresolved&limit=100`,
+		`/projects/${org}/${project}/issues/?query=lastSeen:-90d&limit=100`,
 	)) as SentryIssue[]
 	return matchByTitle(issues, title)
 }
