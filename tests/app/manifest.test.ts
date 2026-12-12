@@ -33,14 +33,18 @@ describe('manifest', () => {
 			{ length: file.readUInt16LE(4) },
 			(_, i) => ({
 				size: file.readUInt8(6 + 16 * i),
+				bytes: file.readUInt32LE(6 + 16 * i + 8),
 				offset: file.readUInt32LE(6 + 16 * i + 12),
 			}),
 		)
 		expect(entries.map((e) => e.size)).toEqual(
 			expect.arrayContaining([16, 32, 48]),
 		)
-		for (const { offset } of entries) {
+		for (const { size, offset, bytes } of entries) {
 			expect(file.readUInt32LE(offset)).toBe(40)
+			// 32bpp pixels plus the 1-bit AND mask that strict readers expect.
+			const mask = Math.ceil(size / 32) * 4 * size
+			expect(bytes).toBe(40 + size * size * 4 + mask)
 		}
 	})
 })
