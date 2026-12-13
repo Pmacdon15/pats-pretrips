@@ -56,6 +56,20 @@ most 5 MB).
 - Deleting a photo deletes its row and its blob. Deleting a trip deletes its
   rows (`ON DELETE CASCADE`); the app has no trip deletion today.
 
+## AI apps (MCP)
+
+The MCP server has the same photos (`src/mcp/photo-tools.ts`):
+
+- `get_trip` lists a trip's photos (`photos`: id, defect, size, the
+  `/api/photos/{id}` link and who added them). The trips card shows how many
+  there are, linked to the trip page's photos; the card itself can't load
+  them, since it has no network.
+- `get_defect_photos` returns the images themselves as MCP image content, so
+  the assistant can look at them (all of a trip's, or one with `photo_id`).
+- `add_defect_photos` takes base64 images (each with an optional defect) and
+  `delete_defect_photo` deletes one: the same rules, limits, rate limit and
+  audit events as the website, with the AI app as the source.
+
 ## Photos in emails
 
 The email settings page has a **Defect photos in emails** choice for the

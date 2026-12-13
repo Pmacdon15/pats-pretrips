@@ -3,7 +3,7 @@
  * assistant calls list_trips, get_trip, start_trip or update_trip (and the
  * vehicle tools, for saved vehicles), so the driver sees their trips as
  * cards instead of JSON, with each defect open or repaired (who fixed it,
- * when, the invoice). list_defects shows its open and repaired defects in it
+ * when, the invoice) and, for get_trip, a link to its defect photos. list_defects shows its open and repaired defects in it
  * too. It follows the MCP Apps extension
  * (io.modelcontextprotocol/ui): the tools name this resource in
  * `_meta.ui.resourceUri`, the host loads it in a sandboxed iframe and posts
@@ -114,6 +114,7 @@ h1 { font-size: 15px; margin: 0; }
 .repair.open { border-left-color: var(--bad-text); }
 .repair .what { font-weight: 600; }
 .repair .links { display: flex; gap: 12px; margin-top: 2px; }
+.photos { margin-top: 8px; }
 .remarks { margin-top: 8px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 a { color: var(--accent); font-size: 12px; text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -289,19 +290,19 @@ button.retry { font: inherit; font-size: 12px; color: var(--accent); background:
 		return card;
 	}
 
-	function tripCard(t, status) {
+	function tripCard(t, status, photos) {
 		var card = el('article', 'trip');
 		var top = el('div', 'row');
 		top.appendChild(el('span', 'title', tripTitle(t)));
 		top.appendChild(el('span', 'muted', when(t.date)));
 		card.appendChild(top);
-		tripDetails(t, status, card);
+		tripDetails(t, status, card, photos);
 		return card;
 	}
 
 	// Everything on a trip below its title: plates, defects, repairs,
 	// remarks and the link to the trip page.
-	function tripDetails(t, status, card) {
+	function tripDetails(t, status, card, photos) {
 
 		var facts = el('div', 'facts');
 		if (t.truck_plate) facts.appendChild(fact('Truck', t.truck_plate));
@@ -334,6 +335,18 @@ button.retry { font: inherit; font-size: 12px; color: var(--accent); background:
 		}
 
 		if (t.remarks) card.appendChild(el('div', 'remarks', t.remarks));
+
+		// Defect photos (get_trip): how many and what they show, linked to
+		// the trip page. The images themselves stay in the app, since the
+		// card has no network to load them with.
+		var shots = Array.isArray(photos) ? photos.filter(isObject) : [];
+		if (shots.length) {
+			var tags = shots.map(function (p) { return p.defect ? String(p.defect) : 'General'; })
+				.filter(function (v, i, all) { return all.indexOf(v) === i; });
+			var line = el('div', 'photos');
+			line.appendChild(linkTo(shots.length + ' defect photo' + (shots.length === 1 ? '' : 's') + ' · ' + tags.join(', '), tripUrl(t.trip_id) + '#photos'));
+			card.appendChild(line);
+		}
 
 		var foot = el('div', 'row');
 		foot.style.marginTop = '8px';
@@ -470,7 +483,7 @@ button.retry { font: inherit; font-size: 12px; color: var(--accent); background:
 			list.appendChild(emptyTrips(data));
 		} else {
 			trips.forEach(function (t) {
-				list.appendChild(trips.length > 1 ? compactTrip(t) : tripCard(t, one ? data.defect_status : null));
+				list.appendChild(trips.length > 1 ? compactTrip(t) : tripCard(t, one ? data.defect_status : null, one ? data.photos : null));
 			});
 		}
 	}
