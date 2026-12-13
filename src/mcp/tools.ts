@@ -13,7 +13,6 @@ import {
 	createTripDb,
 	getLatestTripDb,
 	getLatestTripForPlateDb,
-	getTripDb,
 	listTripsDb,
 	type TripChanges,
 	updateTripDb,
@@ -40,12 +39,14 @@ import { defects as DEFECT_CATEGORIES, parseDefects } from '@/lib/utils-defects'
 import { tripPhotos } from './photo-tools'
 import { tripDefectStatus } from './repair-tools'
 import {
+	findTripInSpace,
 	isToolResult,
 	listCallerOrgs,
 	type McpSpace,
 	organizationId,
 	resolveSpace,
 	spaceView,
+	tripOrganizationId,
 } from './spaces'
 import { spaceTrailers, trailerView } from './trailer-tools'
 import { spaceVehicles, vehicleView } from './vehicle-tools'
@@ -630,6 +631,7 @@ async function autoEmail(
 
 export const updateTripInputSchema = z.object({
 	trip_id: z.number().int().positive(),
+	organization_id: tripOrganizationId,
 	odometer: odometer.optional(),
 	truck_plate: plate.optional(),
 	trailer_plate_a: plate.optional(),
@@ -715,14 +717,14 @@ export async function updateTrip(
 	args: z.infer<typeof updateTripInputSchema>,
 ): Promise<ToolResult> {
 	const input = updateTripInputSchema.parse(args)
-	const current = await getTripDb(input.trip_id, caller.email)
-	if (!current) {
-		return {
-			summary: `Trip ${input.trip_id} wasn't found. Use list_trips to find the trip's id.`,
-			data: { status: 'not_found' },
-			isError: true,
-		}
-	}
+	// Only a trip in the space the call names (#137).
+	const found = await findTripInSpace(
+		caller,
+		input.trip_id,
+		input.organization_id,
+	)
+	if (isToolResult(found)) return found
+	const current = found.trip
 	if (!tripView(current).can_update) {
 		return {
 			summary: `Trip ${input.trip_id} is older than 24 hours and can't be changed. Start a new trip instead.`,
@@ -996,6 +998,7 @@ async function tripsElsewhere(
 
 export const getTripInputSchema = z.object({
 	trip_id: z.number().int().positive(),
+	organization_id: tripOrganizationId,
 })
 
 export async function getTrip(
@@ -1003,14 +1006,14 @@ export async function getTrip(
 	args: z.infer<typeof getTripInputSchema>,
 ): Promise<ToolResult> {
 	const input = getTripInputSchema.parse(args)
-	const trip = await getTripDb(input.trip_id, caller.email)
-	if (!trip) {
-		return {
-			summary: `Trip ${input.trip_id} wasn't found.`,
-			data: { status: 'not_found' },
-			isError: true,
-		}
-	}
+	// Only a trip in the space the call names (#137).
+	const found = await findTripInSpace(
+		caller,
+		input.trip_id,
+		input.organization_id,
+	)
+	if (isToolResult(found)) return found
+	const { trip } = found
 	const [defectStatus, photos] = await Promise.all([
 		tripDefectStatus(caller, trip),
 		tripPhotos(caller, trip),

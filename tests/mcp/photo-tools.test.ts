@@ -9,9 +9,11 @@ const mocks = vi.hoisted(() => ({
 	addTripPhotos: vi.fn(),
 	loadTripPhotos: vi.fn(),
 	removeTripPhoto: vi.fn(),
+	getPhotoDb: vi.fn(),
 }))
 vi.mock('@/lib/db/photos', () => ({
 	listTripPhotosDb: mocks.listTripPhotosDb,
+	getPhotoDb: mocks.getPhotoDb,
 }))
 vi.mock('@/lib/db/trips', () => ({ getTripDb: mocks.getTripDb }))
 vi.mock('@/lib/photos/blob', () => ({ blobConfigured: mocks.blobConfigured }))
@@ -52,6 +54,7 @@ beforeEach(() => {
 	vi.stubEnv('APP_URL', 'https://app.test/')
 	mocks.blobConfigured.mockReturnValue(true)
 	mocks.getTripDb.mockResolvedValue(trip({ date: new Date() }))
+	mocks.getPhotoDb.mockResolvedValue(photo())
 	vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -283,6 +286,23 @@ describe('deleteDefectPhoto', () => {
 		)
 	})
 
+	it('refuses a photo not found, or on a trip in another space (#137)', async () => {
+		mocks.getPhotoDb.mockResolvedValueOnce(undefined)
+		expect(await deleteDefectPhoto(caller, { photo_id: 4 })).toMatchObject({
+			isError: true,
+			summary: "Photo 4 wasn't found.",
+			data: { status: 'not_found' },
+		})
+		mocks.getTripDb.mockResolvedValue(
+			trip({ date: new Date(), clerk_org_id: 'org_1' }),
+		)
+		expect(await deleteDefectPhoto(caller, { photo_id: 4 })).toMatchObject({
+			isError: true,
+			data: { status: 'not_found', space: 'personal' },
+		})
+		expect(mocks.removeTripPhoto).not.toHaveBeenCalled()
+	})
+
 	it('passes on a refusal', async () => {
 		mocks.removeTripPhoto.mockResolvedValue({
 			ok: false,
@@ -293,5 +313,34 @@ describe('deleteDefectPhoto', () => {
 			isError: true,
 			data: { status: 'not_found' },
 		})
+	})
+})
+
+describe('photos on a trip in another space (#137)', () => {
+	beforeEach(() => {
+		mocks.getTripDb.mockResolvedValue(
+			trip({ date: new Date(), clerk_org_id: 'org_1' }),
+		)
+	})
+
+	it("doesn't add photos to it", async () => {
+		const result = await addDefectPhotos(caller, {
+			trip_id: 1,
+			photos: [{ image_base64: JPEG }],
+		})
+		expect(result).toMatchObject({
+			isError: true,
+			data: { status: 'not_found', space: 'personal' },
+		})
+		expect(mocks.addTripPhotos).not.toHaveBeenCalled()
+	})
+
+	it("doesn't show its photos", async () => {
+		const result = await getDefectPhotos(caller, { trip_id: 1 })
+		expect(result).toMatchObject({
+			isError: true,
+			data: { status: 'not_found' },
+		})
+		expect(mocks.loadTripPhotos).not.toHaveBeenCalled()
 	})
 })

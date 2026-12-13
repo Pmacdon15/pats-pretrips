@@ -41,8 +41,7 @@ in its own space (issue #137, `src/lib/trip-space.ts`): opened by id from
 another organization or the personal space it's "not found", and so are its
 photos, repairs and signature, and adding defects, signing, emailing, photos
 and repairs on it are refused there. Switch to the trip's space to see or
-change it. Over MCP, where a token carries no active organization, a trip is
-still found by its id.
+change it. AI apps follow the same rule by naming the space (see below).
 
 Defects follow their trip. The Defects & repairs page (and `list_defects`
 over MCP) shows the open and repaired defects on the driver's trips started
@@ -139,6 +138,12 @@ space themselves (`src/mcp/spaces.ts`):
   the first page is empty, its `elsewhere` lists the driver's other spaces
   with trips in the same window, so an assistant asks for the right space
   instead of saying there are none (issue #92).
+- A trip is found only in its own space, as on the web (issue #137):
+  `get_trip`, `update_trip`, `add_defect_photos`, `get_defect_photos`,
+  `delete_defect_photo`, `mark_defect_repaired` and `undo_defect_repair`
+  take the `organization_id` the trip was started in (none for a personal
+  trip). Membership is checked first (`findTripInSpace` in
+  `src/mcp/spaces.ts`); a trip from another space answers `not_found`.
 - Writes clear the organization's cached vehicle and trailer lists, so the
   web app shows them straight away, and are audited with `details.org_id`.
 
