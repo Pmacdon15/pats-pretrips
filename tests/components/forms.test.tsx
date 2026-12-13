@@ -69,6 +69,8 @@ beforeEach(() => {
 		data: { saved: true, updatedAt: '2026-01-01T00:00:00.000Z' },
 	}
 	HTMLCanvasElement.prototype.setPointerCapture ??= () => {}
+	// jsdom has no layout, so it leaves scrollIntoView out.
+	Element.prototype.scrollIntoView ??= () => {}
 	vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
 		scale: vi.fn(),
 		beginPath: vi.fn(),
@@ -151,6 +153,53 @@ describe('AddTripForm', () => {
 			isFetching: false,
 		}
 	}
+
+	it('clears the saved-vehicle pick on Cancel, so it never shows over empty fields', async () => {
+		mocks.vehicles = {
+			data: [
+				{
+					id: 3,
+					name: 'Unit 42',
+					make: 'Volvo',
+					model: 'VNL',
+					truck_plate: 'TRK1',
+					trailer_plate_a: null,
+					trailer_plate_b: null,
+				},
+			],
+			isPending: false,
+		}
+		const { user, onDone } = setup()
+		await user.selectOptions(screen.getByLabelText('Saved vehicle'), '3')
+		expect(screen.getByLabelText('Make')).toHaveValue('Volvo')
+
+		await user.click(screen.getByRole('button', { name: 'Cancel' }))
+		expect(onDone).toHaveBeenCalled()
+		expect(screen.getByLabelText('Make')).toHaveValue('')
+		expect(screen.getByLabelText('Saved vehicle')).toHaveValue('')
+
+		// Picking it again fills the fields again.
+		await user.selectOptions(screen.getByLabelText('Saved vehicle'), '3')
+		expect(screen.getByLabelText('Make')).toHaveValue('Volvo')
+		expect(screen.getByLabelText('Model')).toHaveValue('VNL')
+
+		// Clearing a field it filled un-picks it, so it can be picked again.
+		await user.clear(screen.getByLabelText('Make'))
+		expect(screen.getByLabelText('Saved vehicle')).toHaveValue('')
+		await user.selectOptions(screen.getByLabelText('Saved vehicle'), '3')
+		expect(screen.getByLabelText('Make')).toHaveValue('Volvo')
+	})
+
+	it('puts the GPS address back after Cancel', async () => {
+		located('9 Ave SW')
+		const { user } = setup()
+		const inspection = screen.getByLabelText('Inspection address')
+		await waitFor(() => expect(inspection).toHaveValue('9 Ave SW'))
+		await user.clear(inspection)
+		await user.type(inspection, 'Somewhere else')
+		await user.click(screen.getByRole('button', { name: 'Cancel' }))
+		expect(inspection).toHaveValue('9 Ave SW')
+	})
 
 	it("fills the vehicle from one of the driver's saved vehicles", async () => {
 		mocks.vehicles = {
@@ -685,6 +734,34 @@ describe('AddTripForm signature', () => {
 		fireEvent.pointerMove(box, { clientX: 20, clientY: 15, pointerId: 1 })
 		fireEvent.pointerUp(box, { pointerId: 1 })
 	}
+
+	it('brings the first field to fix into view when a save is refused', async () => {
+		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
+		const user = userEvent.setup()
+		render(
+			<AddTripForm
+				onDone={() => {}}
+				setOptimisticCurrentTrips={() => {}}
+			/>,
+		)
+		await fill(user)
+		await user.clear(screen.getByLabelText('Carrier'))
+		await user.click(screen.getByRole('button', { name: 'Save pre-trip' }))
+
+		expect(await screen.findByRole('status')).toHaveTextContent(
+			'Some details are missing or need fixing',
+		)
+		await waitFor(() =>
+			expect(screen.getByLabelText('Carrier')).toHaveFocus(),
+		)
+		expect(scroll).toHaveBeenCalled()
+		expect(mocks.addTrip).not.toHaveBeenCalled()
+
+		await user.type(screen.getByLabelText('Carrier'), 'Acme')
+		expect(screen.queryByRole('status')).toBeNull()
+		await user.click(screen.getByRole('button', { name: 'Save pre-trip' }))
+		expect(mocks.addTrip).toHaveBeenCalled()
+	})
 
 	it('asks a driver without a saved signature to sign, and saves it', async () => {
 		mocks.signatureStatus = { data: { saved: false, updatedAt: null } }
