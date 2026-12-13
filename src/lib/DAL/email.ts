@@ -21,7 +21,6 @@ import {
 import { recordOwner } from '@/lib/db/owner-stamps'
 import { getRepairFileDb, listTripRepairsDb } from '@/lib/db/repairs'
 import { getTripSignatureDb } from '@/lib/db/signatures'
-import { getTripDb } from '@/lib/db/trips'
 import { fromAddress } from '@/lib/email/config'
 import type { PdfRepair } from '@/lib/email/pdf'
 import {
@@ -44,6 +43,7 @@ import {
 	photosInEmail,
 	photosInPdf,
 } from '@/lib/photos/places'
+import { getTripInActiveSpace } from '@/lib/trip-space'
 import type { Trip } from '@/lib/types/types'
 
 /*
@@ -278,7 +278,11 @@ export async function emailTripDAL(data: {
 	}
 
 	try {
-		const trip = await getTripDb(parsed.data.tripId, driver.email)
+		// Only a trip started in the active space (#137).
+		const trip = await getTripInActiveSpace(
+			parsed.data.tripId,
+			driver.email,
+		)
 		if (!trip) return errAsync({ reason: 'Trip not found' } as const)
 		const place =
 			parsed.data.defectPhotos ?? (await spacePhotoPlace(driver))

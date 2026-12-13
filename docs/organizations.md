@@ -36,8 +36,13 @@ organization's id, or NULL for the personal space; migration
 `src/lib/sql/2026-11-24-trip-organizations.sql`). The trip lists (today's
 and past trips on the web, `list_trips` over MCP) show the driver's trips in
 the active space only, so a trip started for one organization doesn't show
-under another one or the personal space. The trip is still the driver's
-own: opening it by id, adding defects, signing and emailing it work as before.
+under another one or the personal space. On the web, a trip also opens only
+in its own space (issue #137, `src/lib/trip-space.ts`): opened by id from
+another organization or the personal space it's "not found", and so are its
+photos, repairs and signature, and adding defects, signing, emailing, photos
+and repairs on it are refused there. Switch to the trip's space to see or
+change it. Over MCP, where a token carries no active organization, a trip is
+still found by its id.
 
 Defects follow their trip. The Defects & repairs page (and `list_defects`
 over MCP) shows the open and repaired defects on the driver's trips started

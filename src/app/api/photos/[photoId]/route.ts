@@ -3,6 +3,7 @@ import { getPhotoDb } from '@/lib/db/photos'
 import { fileResponse } from '@/lib/file-response'
 import { errorForLog } from '@/lib/log'
 import { readPhoto } from '@/lib/photos/blob'
+import { getTripInActiveSpace } from '@/lib/trip-space'
 
 /*
  * A defect photo, for the signed-in driver who took it. The image is in a
@@ -23,7 +24,10 @@ export async function GET(
 	if (!email) return new Response('Sign in first', { status: 401 })
 
 	const photo = await getPhotoDb(id, email)
-	if (!photo) return new Response('Not found', { status: 404 })
+	// Only from a trip started in the active space (#137).
+	if (!photo || !(await getTripInActiveSpace(photo.trip_id, email))) {
+		return new Response('Not found', { status: 404 })
+	}
 
 	let bytes: Buffer | null
 	try {

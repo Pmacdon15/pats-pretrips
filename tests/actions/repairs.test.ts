@@ -1,12 +1,24 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { repair } from '../helpers/fixtures'
 
+// The trip's space check (src/lib/trip-space.ts): the trip is in the active
+// space unless a test says otherwise (#137).
+const space = vi.hoisted(() => ({ getTripInActiveSpace: vi.fn() }))
+vi.mock('@/lib/trip-space', () => space)
+beforeEach(() => {
+	space.getTripInActiveSpace.mockResolvedValue({ tripid: 1 })
+})
+
 const mocks = vi.hoisted(() => ({
 	email: vi.fn(),
 	updateTag: vi.fn(),
 	recordRepair: vi.fn(),
 	undoRepair: vi.fn(),
+	getRepairTripIdDb: vi.fn(),
 	rateLimit: vi.fn(),
+}))
+vi.mock('@/lib/db/repairs', () => ({
+	getRepairTripIdDb: mocks.getRepairTripIdDb,
 }))
 vi.mock('@/lib/rate-limit', async (original) => ({
 	...(await original<typeof import('@/lib/rate-limit')>()),
@@ -53,10 +65,20 @@ beforeEach(() => {
 	mocks.email.mockResolvedValue('pat@x.com')
 	mocks.recordRepair.mockResolvedValue({ ok: true, repair: repair() })
 	mocks.rateLimit.mockResolvedValue({ ok: true })
+	mocks.getRepairTripIdDb.mockResolvedValue(1)
 	vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
 describe('markDefectRepaired', () => {
+	it('refuses a trip from another space (#137)', async () => {
+		space.getTripInActiveSpace.mockResolvedValue(undefined)
+		expect(await markDefectRepaired(form())).toEqual({
+			errorMessage: "Trip 1 wasn't found.",
+		})
+		expect(space.getTripInActiveSpace).toHaveBeenCalledWith(1, 'pat@x.com')
+		expect(mocks.recordRepair).not.toHaveBeenCalled()
+	})
+
 	it('records the repair with the invoice and signature', async () => {
 		const invoice = new File([new Uint8Array([1, 2])], 'bill.pdf')
 		expect(await markDefectRepaired(form({ invoice }))).toEqual({
@@ -146,6 +168,25 @@ describe('markDefectRepaired', () => {
 })
 
 describe('undoDefectRepair', () => {
+	it('refuses a repair on a trip from another space (#137)', async () => {
+		space.getTripInActiveSpace.mockResolvedValue(undefined)
+		expect(await undoDefectRepair(7)).toEqual({
+			errorMessage: 'That repair was not found.',
+		})
+		expect(mocks.getRepairTripIdDb).toHaveBeenCalledWith(7, 'pat@x.com')
+		expect(space.getTripInActiveSpace).toHaveBeenCalledWith(1, 'pat@x.com')
+		mocks.getRepairTripIdDb.mockResolvedValue(undefined)
+		expect(await undoDefectRepair(7)).toEqual({
+			errorMessage: 'That repair was not found.',
+		})
+		mocks.getRepairTripIdDb.mockClear()
+		expect(await undoDefectRepair(1.5)).toEqual({
+			errorMessage: 'That repair was not found.',
+		})
+		expect(mocks.getRepairTripIdDb).not.toHaveBeenCalled()
+		expect(mocks.undoRepair).not.toHaveBeenCalled()
+	})
+
 	it('removes the repair and refreshes the driver’s trips', async () => {
 		mocks.undoRepair.mockResolvedValue({ id: 7, trip_id: 1, defect: 'Cab' })
 		expect(await undoDefectRepair(7)).toEqual({ value: { id: 7 } })

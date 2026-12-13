@@ -220,6 +220,18 @@ export async function listTripsWithDefectsDb(
 	}))
 }
 
+/** The trip a repair of the driver's was recorded on, if it's theirs. */
+export async function getRepairTripIdDb(
+	repairId: number,
+	driverEmail: string,
+): Promise<number | undefined> {
+	const [row] = await sql()`
+        SELECT trip_id FROM pt_defect_repairs
+        WHERE id = ${repairId} AND driver_email = ${driverEmail}
+    `
+	return row ? Number(row.trip_id) : undefined
+}
+
 /** A repair's invoice or signature, when it's the driver's and has one. */
 export async function getRepairFileDb(
 	repairId: number,

@@ -15,6 +15,11 @@ export interface Trip {
 	remarks: string
 	/** When the driver signed the trip; null or missing when unsigned. */
 	signed_at?: Date | string | null
+	/**
+	 * The organization whose space the trip was started in; null for the
+	 * driver's personal space (docs/organizations.md).
+	 */
+	clerk_org_id?: string | null
 	/** Set on optimistic trips that have not been saved yet. */
 	pending?: boolean
 }

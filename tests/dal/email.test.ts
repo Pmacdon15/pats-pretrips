@@ -200,6 +200,19 @@ describe('saveEmailSettingsDAL', () => {
 describe('emailTripDAL', () => {
 	const data = { tripId: 1, recipients: 'a@x.com', timeZone: 'UTC' }
 
+	it('refuses a trip from another space (#137)', async () => {
+		mocks.getTripDb.mockResolvedValue(trip({ clerk_org_id: 'org_1' }))
+		mocks.getSpace.mockReturnValue({
+			kind: 'org',
+			orgId: 'org_2',
+			isAdmin: true,
+		})
+		expect((await emailTripDAL(data))._unsafeUnwrapErr()).toEqual({
+			reason: 'Trip not found',
+		})
+		expect(mocks.sendTripEmail).not.toHaveBeenCalled()
+	})
+
 	it("emails the driver's trip", async () => {
 		const result = await emailTripDAL(data)
 		expect(result._unsafeUnwrap()).toEqual({ sentTo: ['a@x.com'] })

@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+// The trip's space check (src/lib/trip-space.ts): the trip is in the active
+// space unless a test says otherwise (#137).
+const space = vi.hoisted(() => ({ getTripInActiveSpace: vi.fn() }))
+vi.mock('@/lib/trip-space', () => space)
+beforeEach(() => {
+	space.getTripInActiveSpace.mockResolvedValue({ tripid: 1 })
+})
+
 const mocks = vi.hoisted(() => ({
 	email: vi.fn(),
 	getPhotoDb: vi.fn(),
@@ -23,6 +31,7 @@ beforeEach(() => {
 	mocks.email.mockResolvedValue('pat@x.com')
 	mocks.getPhotoDb.mockResolvedValue({
 		id: 3,
+		trip_id: 1,
 		pathname: 'defect-photos/1/photo-abc.jpg',
 		content_type: 'image/jpeg',
 	})
@@ -30,6 +39,13 @@ beforeEach(() => {
 })
 
 describe('GET /api/photos/[photoId]', () => {
+	it('is a 404 for a photo on a trip in another space (#137)', async () => {
+		space.getTripInActiveSpace.mockResolvedValue(undefined)
+		expect((await get('3')).status).toBe(404)
+		expect(space.getTripInActiveSpace).toHaveBeenCalledWith(1, 'pat@x.com')
+		expect(mocks.readPhoto).not.toHaveBeenCalled()
+	})
+
 	it('serves the driver’s photo from the private store, sandboxed', async () => {
 		const res = await get('3')
 		expect(res.status).toBe(200)
