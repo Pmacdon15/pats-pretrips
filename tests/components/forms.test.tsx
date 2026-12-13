@@ -152,6 +152,36 @@ describe('AddTripForm', () => {
 		}
 	}
 
+	it('clears the saved-vehicle pick on Cancel, so it never shows over empty fields', async () => {
+		mocks.vehicles = {
+			data: [
+				{
+					id: 3,
+					name: 'Unit 42',
+					make: 'Volvo',
+					model: 'VNL',
+					truck_plate: 'TRK1',
+					trailer_plate_a: null,
+					trailer_plate_b: null,
+				},
+			],
+			isPending: false,
+		}
+		const { user, onDone } = setup()
+		await user.selectOptions(screen.getByLabelText('Saved vehicle'), '3')
+		expect(screen.getByLabelText('Make')).toHaveValue('Volvo')
+
+		await user.click(screen.getByRole('button', { name: 'Cancel' }))
+		expect(onDone).toHaveBeenCalled()
+		expect(screen.getByLabelText('Make')).toHaveValue('')
+		expect(screen.getByLabelText('Saved vehicle')).toHaveValue('')
+
+		// Picking it again fills the fields again.
+		await user.selectOptions(screen.getByLabelText('Saved vehicle'), '3')
+		expect(screen.getByLabelText('Make')).toHaveValue('Volvo')
+		expect(screen.getByLabelText('Model')).toHaveValue('VNL')
+	})
+
 	it("fills the vehicle from one of the driver's saved vehicles", async () => {
 		mocks.vehicles = {
 			data: [
@@ -642,6 +672,35 @@ describe('AddTripForm signature', () => {
 		fireEvent.pointerMove(box, { clientX: 20, clientY: 15, pointerId: 1 })
 		fireEvent.pointerUp(box, { pointerId: 1 })
 	}
+
+	it('brings the first field to fix into view when a save is refused', async () => {
+		const scroll = vi.fn()
+		Element.prototype.scrollIntoView = scroll
+		const user = userEvent.setup()
+		render(
+			<AddTripForm
+				onDone={() => {}}
+				setOptimisticCurrentTrips={() => {}}
+			/>,
+		)
+		await fill(user)
+		await user.clear(screen.getByLabelText('Carrier'))
+		await user.click(screen.getByRole('button', { name: 'Save pre-trip' }))
+
+		expect(await screen.findByRole('status')).toHaveTextContent(
+			'Some details are missing or need fixing',
+		)
+		await waitFor(() =>
+			expect(screen.getByLabelText('Carrier')).toHaveFocus(),
+		)
+		expect(scroll).toHaveBeenCalled()
+		expect(mocks.addTrip).not.toHaveBeenCalled()
+
+		await user.type(screen.getByLabelText('Carrier'), 'Acme')
+		expect(screen.queryByRole('status')).toBeNull()
+		await user.click(screen.getByRole('button', { name: 'Save pre-trip' }))
+		expect(mocks.addTrip).toHaveBeenCalled()
+	})
 
 	it('asks a driver without a saved signature to sign, and saves it', async () => {
 		mocks.signatureStatus = { data: { saved: false, updatedAt: null } }

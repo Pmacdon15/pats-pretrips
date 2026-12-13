@@ -1,7 +1,7 @@
 'use client'
 import { useForm } from '@tanstack/react-form'
 import { CircleCheck, LocateFixed } from 'lucide-react'
-import { startTransition, useEffect, useState } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 import type { z } from 'zod'
 import { DefectPicker } from '@/components/add-defect/defect-picker'
 import { CarrierPicker } from '@/components/carriers/carrier-picker'
@@ -46,8 +46,11 @@ export default function AddTripForm({
 		location?.longitude ?? 0,
 	)
 	const formattedAddress = addressData?.data?.results?.[0]?.formatted_address
-	// Bumped after each save, so the signature box starts empty again.
+	// Bumped after each save or cancel, so the pickers and the signature box
+	// start empty again. The form stays mounted while hidden, so without this
+	// a picker would still show the last vehicle over cleared fields.
 	const [saves, setSaves] = useState(0)
+	const formRef = useRef<HTMLFormElement>(null)
 
 	const form = useForm({
 		defaultValues: {
@@ -71,6 +74,22 @@ export default function AddTripForm({
 		},
 		onSubmit: async ({ value }) => {
 			handleAddTrip(value)
+		},
+		// On a phone the Save button sits far below most fields, so an error
+		// shown up the page is out of sight and the tap seems to do nothing.
+		// Bring the first field that needs fixing into view instead.
+		onSubmitInvalid: () => {
+			// Wait a tick so the fields have rendered their errors.
+			setTimeout(() => {
+				const first = formRef.current?.querySelector<HTMLElement>(
+					'[aria-invalid="true"], [role="alert"]',
+				)
+				if (!first) return
+				first.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+				if (first.matches('input, textarea, select')) {
+					first.focus({ preventScroll: true })
+				}
+			}, 0)
 		},
 	})
 
@@ -134,6 +153,7 @@ export default function AddTripForm({
 				e.stopPropagation()
 				form.handleSubmit()
 			}}
+			ref={formRef}
 		>
 			<FormSection title="Carrier">
 				<CarrierPicker
@@ -331,11 +351,36 @@ export default function AddTripForm({
 				</form.Field>
 			</FormSection>
 
+			<form.Subscribe
+				selector={(state) =>
+					state.submissionAttempts > 0 && !state.isValid
+				}
+			>
+				{(showHint) =>
+					showHint ? (
+						<p
+							className="font-medium text-destructive text-sm"
+							role="status"
+						>
+							Some details are missing or need fixing. Check the
+							fields marked in red above.
+						</p>
+					) : null
+				}
+			</form.Subscribe>
+
 			<div className="flex flex-col-reverse gap-3 border-t pt-6 sm:flex-row sm:justify-end">
 				<Button
 					className="h-11"
 					onClick={() => {
 						form.reset()
+						setSaves((n) => n + 1)
+						if (formattedAddress) {
+							form.setFieldValue(
+								'inspectionAddress',
+								formattedAddress,
+							)
+						}
 						onDone()
 					}}
 					type="button"
