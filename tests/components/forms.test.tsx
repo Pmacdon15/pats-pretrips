@@ -565,6 +565,37 @@ describe('AddTripForm', () => {
 		expect(screen.getByLabelText('Carrier')).toHaveValue('')
 	})
 
+	it('clears the saved vehicle picker on cancel', async () => {
+		mocks.vehicles = {
+			data: [
+				{
+					id: 3,
+					name: 'Unit 42',
+					make: 'Volvo',
+					model: 'VNL',
+					truck_plate: null,
+					trailer_plate_a: null,
+					trailer_plate_b: null,
+				},
+			],
+			isPending: false,
+		}
+		const { user } = setup()
+		await user.selectOptions(screen.getByLabelText('Saved vehicle'), '3')
+		await user.click(screen.getByRole('button', { name: 'Cancel' }))
+		expect(screen.getByLabelText('Saved vehicle')).toHaveValue('')
+		expect(screen.getByLabelText('Make')).toHaveValue('')
+	})
+
+	it('scrolls the first invalid field into view on a refused save', async () => {
+		const scroll = vi.fn()
+		HTMLElement.prototype.scrollIntoView = scroll
+		const { user } = setup()
+		await user.click(screen.getByRole('button', { name: 'Save pre-trip' }))
+		await waitFor(() => expect(scroll).toHaveBeenCalled())
+		expect(scroll.mock.contexts[0]).toBe(screen.getByLabelText('Carrier'))
+	})
+
 	it.each([
 		['without a location', undefined],
 		['and keeps the GPS address', '9 Ave SW'],

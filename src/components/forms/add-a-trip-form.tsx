@@ -1,7 +1,7 @@
 'use client'
 import { useForm } from '@tanstack/react-form'
 import { CircleCheck, LocateFixed } from 'lucide-react'
-import { startTransition, useEffect, useState } from 'react'
+import { startTransition, useEffect, useRef, useState } from 'react'
 import type { z } from 'zod'
 import { DefectPicker } from '@/components/add-defect/defect-picker'
 import { CarrierPicker } from '@/components/carriers/carrier-picker'
@@ -48,6 +48,7 @@ export default function AddTripForm({
 	const formattedAddress = addressData?.data?.results?.[0]?.formatted_address
 	// Bumped after each save, so the signature box starts empty again.
 	const [saves, setSaves] = useState(0)
+	const formRef = useRef<HTMLFormElement>(null)
 
 	const form = useForm({
 		defaultValues: {
@@ -71,6 +72,15 @@ export default function AddTripForm({
 		},
 		onSubmit: async ({ value }) => {
 			handleAddTrip(value)
+		},
+		// The errors can sit far above the Save button, so bring the first
+		// field to fix into view once they have rendered.
+		onSubmitInvalid: () => {
+			requestAnimationFrame(() => {
+				formRef.current
+					?.querySelector('[aria-invalid="true"]')
+					?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+			})
 		},
 	})
 
@@ -134,6 +144,7 @@ export default function AddTripForm({
 				e.stopPropagation()
 				form.handleSubmit()
 			}}
+			ref={formRef}
 		>
 			<FormSection title="Carrier">
 				<CarrierPicker
@@ -336,6 +347,8 @@ export default function AddTripForm({
 					className="h-11"
 					onClick={() => {
 						form.reset()
+						// Remount the pickers so they drop their last pick too.
+						setSaves((n) => n + 1)
 						onDone()
 					}}
 					type="button"
