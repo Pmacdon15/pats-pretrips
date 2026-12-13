@@ -180,6 +180,12 @@ describe('AddTripForm', () => {
 		await user.selectOptions(screen.getByLabelText('Saved vehicle'), '3')
 		expect(screen.getByLabelText('Make')).toHaveValue('Volvo')
 		expect(screen.getByLabelText('Model')).toHaveValue('VNL')
+
+		// Clearing a field it filled un-picks it, so it can be picked again.
+		await user.clear(screen.getByLabelText('Make'))
+		expect(screen.getByLabelText('Saved vehicle')).toHaveValue('')
+		await user.selectOptions(screen.getByLabelText('Saved vehicle'), '3')
+		expect(screen.getByLabelText('Make')).toHaveValue('Volvo')
 	})
 
 	it("fills the vehicle from one of the driver's saved vehicles", async () => {

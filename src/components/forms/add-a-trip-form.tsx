@@ -198,14 +198,27 @@ export default function AddTripForm({
 			</FormSection>
 
 			<FormSection title="Vehicle">
-				<VehiclePicker
-					key={saves}
-					onPick={(v) => {
-						form.setFieldValue('make', v.make)
-						form.setFieldValue('model', v.model)
-						form.setFieldValue('truckPlate', v.truck_plate ?? '')
-					}}
-				/>
+				<form.Subscribe
+					selector={(state) => ({
+						make: state.values.make,
+						model: state.values.model,
+						truckPlate: state.values.truckPlate,
+					})}
+				>
+					{(current) => (
+						<VehiclePicker
+							current={current}
+							onPick={(v) => {
+								form.setFieldValue('make', v.make)
+								form.setFieldValue('model', v.model)
+								form.setFieldValue(
+									'truckPlate',
+									v.truck_plate ?? '',
+								)
+							}}
+						/>
+					)}
+				</form.Subscribe>
 				<div className="grid gap-4 sm:grid-cols-3">
 					<ControlledTextInput
 						form={form}
