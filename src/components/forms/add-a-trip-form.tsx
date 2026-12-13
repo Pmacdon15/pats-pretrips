@@ -79,13 +79,14 @@ export default function AddTripForm({
 		// shown up the page is out of sight and the tap seems to do nothing.
 		// Bring the first field that needs fixing into view instead.
 		onSubmitInvalid: () => {
-			// Wait a tick so the fields have rendered their errors.
+			const root = formRef.current as HTMLFormElement
+			// Wait a tick so the fields have rendered their errors. The note by
+			// the Save button always shows, so there is always somewhere to go.
 			setTimeout(() => {
-				const first = formRef.current?.querySelector<HTMLElement>(
-					'[aria-invalid="true"], [role="alert"]',
-				)
-				if (!first) return
-				first.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+				const first = root.querySelector(
+					'[aria-invalid="true"], [role="alert"], [data-save-hint]',
+				) as HTMLElement
+				first.scrollIntoView({ behavior: 'smooth', block: 'center' })
 				if (first.matches('input, textarea, select')) {
 					first.focus({ preventScroll: true })
 				}
@@ -373,6 +374,7 @@ export default function AddTripForm({
 					showHint ? (
 						<p
 							className="font-medium text-destructive text-sm"
+							data-save-hint
 							role="status"
 						>
 							Some details are missing or need fixing. Check the

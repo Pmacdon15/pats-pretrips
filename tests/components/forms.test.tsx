@@ -69,6 +69,8 @@ beforeEach(() => {
 		data: { saved: true, updatedAt: '2026-01-01T00:00:00.000Z' },
 	}
 	HTMLCanvasElement.prototype.setPointerCapture ??= () => {}
+	// jsdom has no layout, so it leaves scrollIntoView out.
+	Element.prototype.scrollIntoView ??= () => {}
 	vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
 		scale: vi.fn(),
 		beginPath: vi.fn(),
@@ -186,6 +188,17 @@ describe('AddTripForm', () => {
 		expect(screen.getByLabelText('Saved vehicle')).toHaveValue('')
 		await user.selectOptions(screen.getByLabelText('Saved vehicle'), '3')
 		expect(screen.getByLabelText('Make')).toHaveValue('Volvo')
+	})
+
+	it('puts the GPS address back after Cancel', async () => {
+		located('9 Ave SW')
+		const { user } = setup()
+		const inspection = screen.getByLabelText('Inspection address')
+		await waitFor(() => expect(inspection).toHaveValue('9 Ave SW'))
+		await user.clear(inspection)
+		await user.type(inspection, 'Somewhere else')
+		await user.click(screen.getByRole('button', { name: 'Cancel' }))
+		expect(inspection).toHaveValue('9 Ave SW')
 	})
 
 	it("fills the vehicle from one of the driver's saved vehicles", async () => {
@@ -680,8 +693,7 @@ describe('AddTripForm signature', () => {
 	}
 
 	it('brings the first field to fix into view when a save is refused', async () => {
-		const scroll = vi.fn()
-		Element.prototype.scrollIntoView = scroll
+		const scroll = vi.spyOn(Element.prototype, 'scrollIntoView')
 		const user = userEvent.setup()
 		render(
 			<AddTripForm

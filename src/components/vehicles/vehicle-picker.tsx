@@ -28,7 +28,7 @@ export function VehiclePicker({
 		(v) =>
 			v.make === current.make &&
 			v.model === current.model &&
-			(v.truck_plate ?? '') === (current.truckPlate ?? ''),
+			(v.truck_plate ?? '') === current.truckPlate,
 	)
 	const picked = match ? String(match.id) : ''
 
