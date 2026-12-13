@@ -433,6 +433,44 @@ describe('trips card', () => {
 		expect(window.document.body.textContent).toContain('No older trips.')
 	})
 
+	it("links get_trip's defect photos to the trip page", () => {
+		const { window, deliver } = load()
+		deliver({
+			jsonrpc: '2.0',
+			method: 'ui/notifications/tool-result',
+			params: {
+				structuredContent: {
+					trip: trip(),
+					photos: [
+						{ photo_id: 1, defect: 'Tires' },
+						{ photo_id: 2, defect: null },
+						{ photo_id: 3, defect: 'Tires' },
+						'odd',
+					],
+				},
+			},
+		})
+		const link = window.document.querySelector('.photos a')
+		expect(link?.textContent).toBe('3 defect photos · Tires, General')
+		expect(link?.getAttribute('href')).toMatch(/\/pretrip\/\d+#photos$/)
+		deliver({
+			jsonrpc: '2.0',
+			method: 'ui/notifications/tool-result',
+			params: {
+				structuredContent: { trip: trip(), photos: [{ photo_id: 1 }] },
+			},
+		})
+		expect(window.document.querySelector('.photos')?.textContent).toBe(
+			'1 defect photo · General',
+		)
+		deliver({
+			jsonrpc: '2.0',
+			method: 'ui/notifications/tool-result',
+			params: { structuredContent: { trip: trip(), photos: 'nope' } },
+		})
+		expect(window.document.querySelector('.photos')).toBeNull()
+	})
+
 	it('never treats remarks as HTML', () => {
 		const { window, deliver } = load()
 		deliver({

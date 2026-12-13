@@ -7,13 +7,18 @@ const mocks = vi.hoisted(() => ({
 	addOnRouteDefects: vi.fn(),
 	success: vi.fn(),
 	error: vi.fn(),
+	warning: vi.fn(),
 }))
 vi.mock('@/lib/actions/actions', () => ({
 	addTrip: mocks.addTrip,
 	addOnRouteDefects: mocks.addOnRouteDefects,
 }))
 vi.mock('sonner', () => ({
-	toast: { success: mocks.success, error: mocks.error },
+	toast: {
+		success: mocks.success,
+		error: mocks.error,
+		warning: mocks.warning,
+	},
 }))
 
 import { useAddDefectOnRoute, useAddTrip } from '@/lib/mutations/mutations'
@@ -136,5 +141,31 @@ describe('useAddTrip and the saved signature', () => {
 		expect(invalidate).toHaveBeenCalledWith({
 			queryKey: ['signatureStatus'],
 		})
+	})
+})
+
+describe('useAddTrip with photos', () => {
+	it('sends the photos with the pre-trip, and warns when they were not saved', async () => {
+		const photos = new FormData()
+		mocks.addTrip.mockResolvedValue({
+			value: { tripid: 3 },
+			photoError: 'No storage.',
+		})
+		const { result } = renderHook(() => useAddTrip(), {
+			wrapper: queryWrapper(),
+		})
+		await act(async () => {
+			await result.current.mutateAsync({ data: form as never, photos })
+		})
+		expect(mocks.addTrip).toHaveBeenCalledWith(form, photos)
+		await waitFor(() => expect(result.current.data).toEqual({ tripid: 3 }))
+		expect(mocks.warning).toHaveBeenCalledWith(
+			'Pre-trip saved without its photos',
+			{
+				description:
+					"No storage. You can add them from the trip's page.",
+			},
+		)
+		expect(mocks.success).not.toHaveBeenCalled()
 	})
 })

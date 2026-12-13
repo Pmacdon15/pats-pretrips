@@ -1,5 +1,6 @@
 'use server'
 
+import type { PhotoPlace } from '@/lib/photos/places'
 import { emailTripDAL, saveEmailSettingsDAL } from '../DAL/email'
 
 export async function emailTrip(data: {
@@ -7,6 +8,7 @@ export async function emailTrip(data: {
 	recipients: string
 	copyToMe?: boolean
 	timeZone?: string
+	defectPhotos?: PhotoPlace
 }) {
 	const result = await emailTripDAL(data)
 	return result.match(
@@ -19,6 +21,7 @@ export async function saveEmailSettings(data: {
 	recipients: string
 	autoSend: boolean
 	timeZone?: string
+	defectPhotos?: PhotoPlace
 }) {
 	const result = await saveEmailSettingsDAL(data)
 	return result.match(

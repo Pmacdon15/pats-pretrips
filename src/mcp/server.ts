@@ -8,15 +8,25 @@ import {
 	expireOrgVehicles,
 } from '@/lib/cache/revalidate'
 import { errorForLog } from '@/lib/log'
+import { MAX_PHOTOS_PER_TRIP } from '@/lib/photos/places'
 import { rateLimitAll, rateLimitMessage } from '@/lib/rate-limit'
 import {
 	type Limit,
 	MCP_TOOL_CALLS,
+	PHOTO_WRITES,
 	REPAIR_UPLOADS,
 	TRAILER_WRITES,
 	VEHICLE_WRITES,
 } from '@/lib/rate-limit/limits'
 import { MCP_INSTRUCTIONS } from '@/mcp/instructions'
+import {
+	addDefectPhotos,
+	addDefectPhotosInputSchema,
+	deleteDefectPhoto,
+	deleteDefectPhotoInputSchema,
+	getDefectPhotos,
+	getDefectPhotosInputSchema,
+} from '@/mcp/photo-tools'
 import { portable } from '@/mcp/portable-schema'
 import {
 	listDefects,
@@ -108,11 +118,12 @@ export function callerFrom(
 const text = (value: string) => ({ type: 'text' as const, text: value })
 
 /** A tool's result as MCP content: the sentence first, then the data as JSON. */
-function respond({ orgId: _orgId, ...result }: ToolResult) {
+function respond({ orgId: _orgId, images = [], ...result }: ToolResult) {
 	return {
 		content: [
 			text(result.summary),
 			text(JSON.stringify(result.data, null, 2)),
+			...images.map((image) => ({ type: 'image' as const, ...image })),
 		],
 		structuredContent: result.data,
 		...(result.isError ? { isError: true } : {}),
@@ -386,6 +397,69 @@ export function registerPreTripTools(server: McpServer) {
 		(args, ctx) =>
 			run(server, ctx.http?.authInfo, (caller) =>
 				undoDefectRepair(caller, args),
+			),
+	)
+
+	server.registerTool(
+		'add_defect_photos',
+		{
+			title: 'Add defect photos to a trip',
+			description: `Adds photos of defects the driver sends (base64, resized and compressed before saving) to one of their trips from the last 24 hours, each optionally tagged with one of the trip's defects. A trip keeps up to ${MAX_PHOTOS_PER_TRIP} photos. They show on the trip page and, per the driver's email settings, in the PDF and email. Ask the driver first.`,
+			inputSchema: portable(addDefectPhotosInputSchema),
+			annotations: {
+				readOnlyHint: false,
+				destructiveHint: false,
+				idempotentHint: false,
+				openWorldHint: false,
+			},
+		},
+		(args, ctx) =>
+			run(
+				server,
+				ctx.http?.authInfo,
+				(caller) => addDefectPhotos(caller, args),
+				{ limits: [PHOTO_WRITES] },
+			),
+	)
+
+	server.registerTool(
+		'get_defect_photos',
+		{
+			title: 'View defect photos',
+			description:
+				"Returns the defect photos on one of the driver's trips as images you can look at (all of them, or one with photo_id), with each photo's defect and link. get_trip lists them without the images.",
+			inputSchema: portable(getDefectPhotosInputSchema),
+			annotations: READ_ONLY,
+		},
+		(args, ctx) =>
+			run(
+				server,
+				ctx.http?.authInfo,
+				(caller) => getDefectPhotos(caller, args),
+				{ readOnly: true },
+			),
+	)
+
+	server.registerTool(
+		'delete_defect_photo',
+		{
+			title: 'Delete a defect photo',
+			description:
+				'Deletes one photo from a trip from the last 24 hours (older trips keep their photos). Only when the driver asks.',
+			inputSchema: portable(deleteDefectPhotoInputSchema),
+			annotations: {
+				readOnlyHint: false,
+				destructiveHint: true,
+				idempotentHint: true,
+				openWorldHint: false,
+			},
+		},
+		(args, ctx) =>
+			run(
+				server,
+				ctx.http?.authInfo,
+				(caller) => deleteDefectPhoto(caller, args),
+				{ limits: [PHOTO_WRITES] },
 			),
 	)
 

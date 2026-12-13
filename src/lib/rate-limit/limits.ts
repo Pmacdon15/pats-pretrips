@@ -52,6 +52,16 @@ export const REPAIR_UPLOADS: Limit = {
 	windowSeconds: HOUR,
 }
 
+/**
+ * Defect photos added or deleted per driver. Each upload compresses an image
+ * and stores it in Blob.
+ */
+export const PHOTO_WRITES: Limit = {
+	name: 'photo-writes',
+	max: 60,
+	windowSeconds: HOUR,
+}
+
 /** Address lookups (the paid Google Geocoding API) per driver. */
 export const GEOCODE: Limit = {
 	name: 'geocode',

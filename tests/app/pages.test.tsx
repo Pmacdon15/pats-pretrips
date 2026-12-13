@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 	fetchPastTrips: vi.fn(),
 	fetchTrip: vi.fn(),
 	fetchTripRepairs: vi.fn(),
+	fetchTripPhotos: vi.fn(),
 	fetchDefectRecord: vi.fn(),
 	getEmailAccessDAL: vi.fn(),
 	getUser: vi.fn(),
@@ -21,6 +22,9 @@ vi.mock('@/lib/DAL/trips', () => ({
 vi.mock('@/lib/DAL/repairs', () => ({
 	fetchTripRepairs: mocks.fetchTripRepairs,
 	fetchDefectRecord: mocks.fetchDefectRecord,
+}))
+vi.mock('@/lib/DAL/photos', () => ({
+	fetchTripPhotos: mocks.fetchTripPhotos,
 }))
 vi.mock('@/lib/DAL/email', () => ({
 	getEmailAccessDAL: mocks.getEmailAccessDAL,
@@ -100,6 +104,7 @@ vi.mock('@/components/trips/display-trip/DisplayTrip', () => ({
 			<Show label="user" value={p.userPromise} />
 			<Show label="email" value={p.emailAccessPromise} />
 			<Show label="repairs" value={p.repairsPromise} />
+			<Show label="photos" value={p.photosPromise} />
 		</>
 	),
 }))
@@ -143,6 +148,7 @@ beforeEach(() => {
 	mocks.fetchPastTrips.mockResolvedValue({ trips: ['old'], hasMore: true })
 	mocks.fetchTrip.mockResolvedValue({ tripid: 4 })
 	mocks.fetchTripRepairs.mockResolvedValue([{ id: 9 }])
+	mocks.fetchTripPhotos.mockResolvedValue([{ id: 12 }])
 	mocks.fetchDefectRecord.mockResolvedValue({ open: ['Horn'], repaired: [] })
 	mocks.getUser.mockResolvedValue({ email: 'pat@x.com' })
 	mocks.getEmailAccessDAL.mockResolvedValue({ allowed: true })
@@ -194,6 +200,8 @@ describe('/pretrip/[tripId]', () => {
 		expect(screen.getByTestId('email')).toHaveTextContent('"allowed":true')
 		expect(mocks.fetchTripRepairs).toHaveBeenCalledWith(4)
 		expect(screen.getByTestId('repairs')).toHaveTextContent('"id":9')
+		expect(mocks.fetchTripPhotos).toHaveBeenCalledWith(4)
+		expect(screen.getByTestId('photos')).toHaveTextContent('"id":12')
 	})
 })
 

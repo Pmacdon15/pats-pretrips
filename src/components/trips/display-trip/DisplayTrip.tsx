@@ -3,6 +3,7 @@ import { Lock } from 'lucide-react'
 import { Suspense, use, useOptimistic } from 'react'
 import { AddDefectForm } from '@/components/add-defect/add-defect-form/AddDefectForm'
 import { EmailTrip } from '@/components/email/email-trip'
+import { TripPhotos } from '@/components/photos/trip-photos'
 import { DefectStatusList } from '@/components/repairs/defect-status-list'
 import { TripSignature } from '@/components/signature/trip-signature'
 import {
@@ -14,6 +15,7 @@ import {
 } from '@/components/ui/card'
 import type { Driver } from '@/lib/auth'
 import type { EmailAccess } from '@/lib/DAL/email'
+import type { DefectPhoto } from '@/lib/db/photos'
 import type { Repair } from '@/lib/db/repairs'
 import type { Trip } from '@/lib/types/types'
 import { parseDefects } from '@/lib/utils-defects'
@@ -24,21 +26,26 @@ import PageHead from './page-head'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const NO_REPAIRS: Promise<Repair[]> = Promise.resolve([])
+const NO_PHOTOS: Promise<DefectPhoto[]> = Promise.resolve([])
 
 export default function DisplayTrip({
 	tripPromise,
 	userPromise,
 	emailAccessPromise,
 	repairsPromise,
+	photosPromise,
 }: {
 	tripPromise: Promise<Trip | undefined>
 	/** The trip's defect repairs; none when left out. */
 	repairsPromise?: Promise<Repair[]>
+	/** The trip's defect photos; none when left out. */
+	photosPromise?: Promise<DefectPhoto[]>
 	userPromise: Promise<Driver | null>
 	emailAccessPromise: Promise<EmailAccess>
 }) {
 	const trip = use(tripPromise)
 	const repairs = use(repairsPromise ?? NO_REPAIRS)
+	const photos = use(photosPromise ?? NO_PHOTOS)
 	const [optimisticTrip, updateOptimisticTrip] = useOptimistic(trip)
 
 	if (!optimisticTrip) {
@@ -94,6 +101,26 @@ export default function DisplayTrip({
 				</CardContent>
 			</Card>
 
+			{photos.length > 0 || isEditable ? (
+				<Card id="photos">
+					<CardHeader>
+						<CardTitle>Defect photos</CardTitle>
+						<CardDescription>
+							Pictures of what you found. They&apos;re private to
+							you and can go in the emailed PDF.
+						</CardDescription>
+					</CardHeader>
+					<CardContent>
+						<TripPhotos
+							defects={parseDefects(optimisticTrip.defects)}
+							editable={isEditable}
+							photos={photos}
+							tripId={Number(optimisticTrip.tripid)}
+						/>
+					</CardContent>
+				</Card>
+			) : null}
+
 			<Card id="signature">
 				<CardHeader>
 					<CardTitle>Driver signature</CardTitle>
@@ -142,6 +169,7 @@ export default function DisplayTrip({
 					>
 						<EmailTrip
 							accessPromise={emailAccessPromise}
+							photoCount={photos.length}
 							tripId={Number(optimisticTrip.tripid)}
 						/>
 					</Suspense>

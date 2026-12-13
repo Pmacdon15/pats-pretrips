@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PHOTO_PLACES } from '@/lib/photos/places'
 import { MAX_RECIPIENTS } from './config'
 
 /** Splits "a@x.com, b@x.com; c@x.com" into addresses, without repeats. */
@@ -47,6 +48,8 @@ export const emailSettingsSchema = z.object({
 	recipients: z.string().max(1000),
 	autoSend: z.boolean(),
 	timeZone: timeZoneSchema.optional(),
+	/** Where defect photos go; unchanged when left out. */
+	defectPhotos: z.enum(PHOTO_PLACES).optional(),
 })
 
 export const emailTripSchema = z.object({
@@ -56,6 +59,8 @@ export const emailTripSchema = z.object({
 	/** Also send it to the signed-in driver's own email address. */
 	copyToMe: z.boolean().optional(),
 	timeZone: timeZoneSchema.optional(),
+	/** Where this send puts the trip's defect photos; the settings' when left out. */
+	defectPhotos: z.enum(PHOTO_PLACES).optional(),
 })
 
 /**

@@ -43,6 +43,7 @@ export const FILE_CSP =
 /** The routes that serve stored files (see src/lib/file-response.ts). */
 export const FILE_ROUTES = [
 	'/api/repairs/:repairId/:kind',
+	'/api/photos/:photoId',
 	'/api/signature',
 	'/api/trips/:tripId/signature',
 ]

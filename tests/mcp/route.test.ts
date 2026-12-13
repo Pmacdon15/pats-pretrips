@@ -58,6 +58,11 @@ vi.mock('@/lib/db/repairs', () => ({
 	createRepairDb: vi.fn(),
 	deleteRepairDb: vi.fn(async () => undefined),
 }))
+vi.mock('@/lib/db/photos', () => ({
+	listTripPhotosDb: vi.fn(async () => []),
+	getPhotoDb: vi.fn(async () => undefined),
+	countTripPhotosDb: vi.fn(async () => 0),
+}))
 vi.mock('@/lib/db/signatures', () => ({
 	getSavedSignatureDb: vi.fn(async () => ({
 		bytes: Buffer.from('png'),
@@ -344,6 +349,9 @@ describe('MCP endpoint auth', () => {
 			'list_defects',
 			'mark_defect_repaired',
 			'undo_defect_repair',
+			'add_defect_photos',
+			'get_defect_photos',
+			'delete_defect_photo',
 			'list_vehicles',
 			'add_vehicle',
 			'update_vehicle',
@@ -524,6 +532,12 @@ describe('tools over HTTP', () => {
 			{ trip_id: 1, defect: 'Cab', mechanic_name: 'Sam' },
 		],
 		['undo_defect_repair', { repair_id: 1 }],
+		[
+			'add_defect_photos',
+			{ trip_id: 1, photos: [{ image_base64: 'AAAAAAAA' }] },
+		],
+		['get_defect_photos', { trip_id: 1 }],
+		['delete_defect_photo', { photo_id: 1 }],
 		['list_vehicles', {}],
 		['add_vehicle', { make: 'Volvo', model: 'VNL' }],
 		['update_vehicle', { vehicle_id: 3, name: 'Unit 7' }],

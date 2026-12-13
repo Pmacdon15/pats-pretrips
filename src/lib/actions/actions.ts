@@ -2,12 +2,14 @@
 
 import { after } from 'next/server'
 import type { z } from 'zod'
-import { getDriverEmail } from '@/lib/auth'
+import { getDriver, getDriverEmail } from '@/lib/auth'
 import { revalidateDriverTrips } from '@/lib/cache/revalidate'
 import { errorForLog } from '@/lib/log'
+import { photoUploadsFromForm } from '@/lib/photos/form'
+import { addTripPhotos } from '@/lib/photos/photos'
 import { rateLimit, rateLimitMessage } from '@/lib/rate-limit'
 import { GEOCODE } from '@/lib/rate-limit/limits'
-import type { AddressLookup, GeocodingResponse } from '@/lib/types/types'
+import type { AddressLookup, GeocodingResponse, Trip } from '@/lib/types/types'
 import { prepareAutoEmailDAL } from '../DAL/email'
 import { addOnRouteDefectsDAL, addTripDAL } from '../DAL/inserts'
 import {
@@ -33,8 +35,20 @@ export async function addOnRouteDefects(
 	)
 }
 
-export async function addTrip(data: z.infer<typeof schemaAddTripForm>) {
+export async function addTrip(
+	data: z.infer<typeof schemaAddTripForm>,
+	/** Defect photos taken on the form: `photo` files with their `defect`. */
+	photos?: FormData,
+) {
 	const result = await addTripDAL(data)
+
+	// Photos are saved before the email is prepared, so it can include them.
+	// A photo that can't be saved doesn't undo the pre-trip: the driver is
+	// told, and can add it again from the trip's page.
+	let photoError: string | undefined
+	if (result.isOk() && photos) {
+		photoError = await saveNewTripPhotos(result.value, photos)
+	}
 
 	if (result.isOk()) {
 		// A completed pre-trip goes to the driver's recipients when they've
@@ -50,7 +64,7 @@ export async function addTrip(data: z.infer<typeof schemaAddTripForm>) {
 	return result.match(
 		(data) => {
 			revalidateDriverTrips(data.driveremail)
-			return { value: data }
+			return photoError ? { value: data, photoError } : { value: data }
 		},
 
 		(err) => {
@@ -58,6 +72,28 @@ export async function addTrip(data: z.infer<typeof schemaAddTripForm>) {
 			return { errorMessage: message }
 		},
 	)
+}
+
+/** Saves the photos taken with a new pre-trip; a message when they weren't. */
+async function saveNewTripPhotos(trip: Trip, photos: FormData) {
+	try {
+		const uploads = await photoUploadsFromForm(photos)
+		if (uploads.length === 0) return undefined
+		const driver = await getDriver()
+		if (!driver) return 'Must be logged in'
+		const result = await addTripPhotos(
+			driver.email,
+			Number(trip.tripid),
+			uploads,
+			'web',
+			driver.userId,
+			trip,
+		)
+		return result.ok ? undefined : result.message
+	} catch (error) {
+		console.error('Error saving defect photos:', errorForLog(error))
+		return 'The photos could not be saved.'
+	}
 }
 
 /** How long Google gets to answer before the driver types the address. */

@@ -8,7 +8,16 @@ const MAX_PX = 2000
 /** Server actions accept 5 MB; leave room for the rest of the form. */
 export const MAX_UPLOAD_BYTES = 4.5 * 1024 * 1024
 
-export async function shrinkInvoice(file: File): Promise<File> {
+export function shrinkInvoice(file: File): Promise<File> {
+	return shrinkImage(file, 'invoice')
+}
+
+/** The same for a defect photo, so several fit in one upload. */
+export function shrinkPhoto(file: File): Promise<File> {
+	return shrinkImage(file, 'photo')
+}
+
+async function shrinkImage(file: File, fallbackName: string): Promise<File> {
 	if (!file.type.startsWith('image/')) return file
 	try {
 		const bitmap = await createImageBitmap(file)
@@ -29,7 +38,7 @@ export async function shrinkInvoice(file: File): Promise<File> {
 			canvas.toBlob(resolve, 'image/jpeg', 0.8),
 		)
 		if (!blob || blob.size >= file.size) return file
-		const name = `${file.name.replace(/\.[^.]*$/, '') || 'invoice'}.jpg`
+		const name = `${file.name.replace(/\.[^.]*$/, '') || fallbackName}.jpg`
 		return new File([blob], name, { type: 'image/jpeg' })
 	} catch {
 		// The browser can't decode it (e.g. HEIC outside Safari): the server tries.

@@ -165,6 +165,7 @@ describe('stored file routes', () => {
 		)
 		expect(FILE_ROUTES).toEqual([
 			'/api/repairs/:repairId/:kind',
+			'/api/photos/:photoId',
 			'/api/signature',
 			'/api/trips/:tripId/signature',
 		])

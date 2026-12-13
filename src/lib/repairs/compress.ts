@@ -27,7 +27,7 @@ export const MAX_INPUT_PIXELS = 64_000_000
  * Every upload is untrusted, so sharp refuses images that are too large,
  * and truncated or corrupt data ("warning" is the strictest level).
  */
-const SHARP_INPUT = {
+export const SHARP_INPUT = {
 	limitInputPixels: MAX_INPUT_PIXELS,
 	failOn: 'warning',
 } as const

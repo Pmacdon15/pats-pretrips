@@ -19,6 +19,10 @@ const repairMocks = vi.hoisted(() => ({
 	listTripRepairsDb: vi.fn(async () => [] as unknown[]),
 }))
 vi.mock('@/lib/db/repairs', () => repairMocks)
+const photoMocks = vi.hoisted(() => ({
+	listTripPhotosDb: vi.fn(async () => [] as unknown[]),
+}))
+vi.mock('@/lib/db/photos', () => photoMocks)
 const signatureMocks = vi.hoisted(() => ({
 	getAiSigningAllowedDb: vi.fn(),
 	getSavedSignatureDb: vi.fn(),
@@ -1066,6 +1070,33 @@ describe('getTrip', () => {
 		mocks.getTripDb.mockResolvedValue(undefined)
 		const result = await getTrip(caller, { trip_id: 1 })
 		expect(result.isError).toBe(true)
+	})
+
+	it('lists its defect photos and points to get_defect_photos', async () => {
+		mocks.getTripDb.mockResolvedValue(recent({ defects: '' }))
+		const photo = {
+			id: 4,
+			trip_id: 1,
+			defect: null,
+			pathname: 'p',
+			content_type: 'image/jpeg',
+			size: 10,
+			width: 1,
+			height: 1,
+			source: 'web',
+			created_at: '2026-11-12T00:00:00.000Z',
+		}
+		photoMocks.listTripPhotosDb.mockResolvedValueOnce([photo])
+		const one = await getTrip(caller, { trip_id: 1 })
+		expect(one.summary).toBe(
+			'Trip 1: Volvo VNL at 1000 km on 2026-11-12. 1 defect photo; get_defect_photos shows them.',
+		)
+		expect(one.data.photos).toEqual([
+			expect.objectContaining({ photo_id: 4, defect: null }),
+		])
+		photoMocks.listTripPhotosDb.mockResolvedValueOnce([photo, photo])
+		const two = await getTrip(caller, { trip_id: 1 })
+		expect(two.summary).toContain('2 defect photos;')
 	})
 })
 

@@ -31,6 +31,9 @@
 --   repair.deleted               a repair undone: the repair, its invoice and the
 --                                mechanic's signature are deleted for good; details
 --                                say what was removed (not the files)
+--   photo.added                  defect photos added (2026-12-13-defect-photos.sql);
+--                                details: count, photo_ids, the defect each shows
+--   photo.deleted                a defect photo deleted, row and image
 --   signature.saved              the driver's saved signature saved or replaced
 --   signature.deleted            the saved signature deleted
 --   signature.ai_signing_changed "Allow AI apps to sign for me" turned on or off
