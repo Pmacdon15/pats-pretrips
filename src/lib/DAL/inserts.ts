@@ -6,6 +6,7 @@ import { recordOwner } from '@/lib/db/owner-stamps'
 import { errorForLog } from '@/lib/log'
 import { rateLimit, rateLimitMessage } from '@/lib/rate-limit'
 import { TRIP_WRITES } from '@/lib/rate-limit/limits'
+import { getTripInActiveSpace } from '@/lib/trip-space'
 import {
 	createTripDb,
 	getTripDefectsDb,
@@ -130,6 +131,10 @@ export async function addOnRouteDefectsDAL(
 
 	const { trip_id: tripId, defects, remarks } = validatedFields.data
 	try {
+		// Only a trip started in the active space (#137).
+		if (!(await getTripInActiveSpace(tripId, driverEmail))) {
+			return errAsync({ reason: TOO_OLD } as const)
+		}
 		const currentDefects = await getTripDefectsDb(tripId, driverEmail)
 
 		const defectsArray = defects

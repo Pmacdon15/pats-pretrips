@@ -1,7 +1,10 @@
 import { clerkClient } from '@clerk/nextjs/server'
 import { z } from 'zod'
+import { getTripDb } from '@/lib/db/trips'
 import { errorForLog } from '@/lib/log'
 import { ORG_ADMIN_ROLE } from '@/lib/space-roles'
+import { isTripInSpace } from '@/lib/trip-space'
+import type { Trip } from '@/lib/types/types'
 import type { McpCaller, ToolResult } from './tools'
 
 /*
@@ -107,9 +110,46 @@ export async function resolveSpace(
 	return { kind: 'org', orgId: org.id, name: org.name, isAdmin: org.isAdmin }
 }
 
-/** Whether resolveSpace answered with an error instead of a space. */
-export function isToolResult(
-	value: McpSpace | ToolResult,
+/** The `organization_id` argument of the tools that take a trip, photo or repair. */
+export const tripOrganizationId = organizationId.describe(
+	"The organization_id the trip was started in (as list_trips was called with). Leave it out for a trip started in the driver's personal space. A trip is only found in its own space.",
+)
+
+/**
+ * One of the driver's trips, only in the space the call names: the
+ * organization (when the caller belongs to it) or, without an id, the
+ * personal space. A trip started in another space is "not found", as on
+ * the web (issue #137), so an AI app sees one space's trips at a time. A
+ * ToolResult error when the space can't be used or the trip isn't in it.
+ */
+export async function findTripInSpace(
+	caller: McpCaller,
+	tripId: number,
+	orgId: string | undefined,
+): Promise<{ trip: Trip; space: McpSpace } | ToolResult> {
+	const space = await resolveSpace(caller, orgId, { what: 'trips' })
+	if (isToolResult(space)) return space
+	const trip = await getTripDb(tripId, caller.email)
+	if (
+		!trip ||
+		!isTripInSpace(trip, space.kind === 'org' ? space.orgId : null)
+	) {
+		const where =
+			space.kind === 'org'
+				? `in ${space.name} (organization_id ${space.orgId})`
+				: "in the driver's personal space"
+		return {
+			summary: `Trip ${tripId} wasn't found ${where}. Trips belong to the space they were started in: find it with list_trips, and pass the same organization_id (or none, for the personal space) here.`,
+			data: { status: 'not_found', ...spaceView(space) },
+			isError: true,
+		}
+	}
+	return { trip, space }
+}
+
+/** Whether resolveSpace or findTripInSpace answered with an error. */
+export function isToolResult<T extends object>(
+	value: T | ToolResult,
 ): value is ToolResult {
 	return 'summary' in value
 }

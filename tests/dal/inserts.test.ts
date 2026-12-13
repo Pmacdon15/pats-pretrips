@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+// The trip's space check (src/lib/trip-space.ts): the trip is in the active
+// space unless a test says otherwise (#137).
+const space = vi.hoisted(() => ({ getTripInActiveSpace: vi.fn() }))
+vi.mock('@/lib/trip-space', () => space)
+beforeEach(() => {
+	space.getTripInActiveSpace.mockResolvedValue({ tripid: 1 })
+})
+
 const mocks = vi.hoisted(() => ({
 	getUser: vi.fn(),
 	createTripDb: vi.fn(),
@@ -256,6 +264,14 @@ describe('addTripDAL', () => {
 
 describe('addOnRouteDefectsDAL', () => {
 	const defects = { defects: 'Horn, , Wipers ', remarks: 'Loud', trip_id: 3 }
+
+	it('refuses a trip from another space (#137)', async () => {
+		space.getTripInActiveSpace.mockResolvedValue(undefined)
+		const result = await addOnRouteDefectsDAL(defects)
+		expect(result.isErr()).toBe(true)
+		expect(space.getTripInActiveSpace).toHaveBeenCalledWith(3, 'pat@x.com')
+		expect(mocks.updateTripDb).not.toHaveBeenCalled()
+	})
 
 	it('adds the cleaned-up defects to the trip', async () => {
 		const trip = { tripid: 3 }

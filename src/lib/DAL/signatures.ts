@@ -23,6 +23,7 @@ import {
 	resolveSignature,
 	warnMissingAiSigningColumn,
 } from '@/lib/signatures/signatures'
+import { getTripInActiveSpace } from '@/lib/trip-space'
 import {
 	schemaAllowAiSigning,
 	schemaSignature,
@@ -181,6 +182,10 @@ export async function signTripDAL(data: {
 		})
 	}
 	try {
+		// Only a trip started in the active space (#137).
+		if (!(await getTripInActiveSpace(parsed.data.tripId, email))) {
+			return errAsync({ reason: 'Trip not found' } as const)
+		}
 		const signed = await resolveSignature(
 			email,
 			parsed.data.signature,

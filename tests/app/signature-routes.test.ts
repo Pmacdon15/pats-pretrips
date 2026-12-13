@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+// The trip's space check (src/lib/trip-space.ts): the trip is in the active
+// space unless a test says otherwise (#137).
+const space = vi.hoisted(() => ({ getTripInActiveSpace: vi.fn() }))
+vi.mock('@/lib/trip-space', () => space)
+beforeEach(() => {
+	space.getTripInActiveSpace.mockResolvedValue({ tripid: 1 })
+})
+
 const mocks = vi.hoisted(() => ({
 	email: vi.fn(),
 	getSavedSignatureDb: vi.fn(),
@@ -71,6 +79,13 @@ describe('GET /api/trips/[tripId]/signature', () => {
 
 	it.each(['0', 'abc', '1.5'])('is a 404 for trip %j', async (id) => {
 		expect((await trip(id)).status).toBe(404)
+		expect(mocks.getTripSignatureDb).not.toHaveBeenCalled()
+	})
+
+	it('is a 404 for a trip in another space (#137)', async () => {
+		space.getTripInActiveSpace.mockResolvedValue(undefined)
+		expect((await trip('4')).status).toBe(404)
+		expect(space.getTripInActiveSpace).toHaveBeenCalledWith(4, 'pat@x.com')
 		expect(mocks.getTripSignatureDb).not.toHaveBeenCalled()
 	})
 

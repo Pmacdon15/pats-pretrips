@@ -1,6 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { trip } from '../helpers/fixtures'
 
+// The trip's space check (src/lib/trip-space.ts): the trip is in the active
+// space unless a test says otherwise (#137).
+const space = vi.hoisted(() => ({ getTripInActiveSpace: vi.fn() }))
+vi.mock('@/lib/trip-space', () => space)
+beforeEach(() => {
+	space.getTripInActiveSpace.mockResolvedValue({ tripid: 1 })
+})
+
 const mocks = vi.hoisted(() => ({
 	email: vi.fn(),
 	getSavedSignatureDateDb: vi.fn(),
@@ -331,6 +339,15 @@ describe('setAiSigningDAL', () => {
 
 describe('signTripDAL', () => {
 	const data = { tripId: 1, signature: 'saved' }
+
+	it('refuses a trip from another space (#137)', async () => {
+		space.getTripInActiveSpace.mockResolvedValue(undefined)
+		expect((await signTripDAL(data))._unsafeUnwrapErr()).toEqual({
+			reason: 'Trip not found',
+		})
+		expect(space.getTripInActiveSpace).toHaveBeenCalledWith(1, 'pat@x.com')
+		expect(mocks.signTripDb).not.toHaveBeenCalled()
+	})
 
 	it('signs the trip', async () => {
 		const result = await signTripDAL({ ...data, saveSignature: true })

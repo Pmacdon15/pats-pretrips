@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import {
+	getRepairTripIdDb,
 	listDriverRepairsDb,
 	listTripRepairsDb,
 	listTripsWithDefectsDb,
@@ -16,7 +17,14 @@ import {
 	repairedBy,
 } from '@/lib/repairs/status'
 import type { Trip } from '@/lib/types/types'
-import { isToolResult, organizationId, resolveSpace, spaceView } from './spaces'
+import {
+	findTripInSpace,
+	isToolResult,
+	organizationId,
+	resolveSpace,
+	spaceView,
+	tripOrganizationId,
+} from './spaces'
 import type { McpCaller, ToolResult } from './tools'
 
 /*
@@ -149,6 +157,7 @@ export const markDefectRepairedInputSchema = z.object({
 		.int()
 		.positive()
 		.describe('The trip the defect was reported on (from list_defects)'),
+	organization_id: tripOrganizationId,
 	defect: z
 		.string()
 		.trim()
@@ -205,6 +214,13 @@ export async function markDefectRepaired(
 	args: z.infer<typeof markDefectRepairedInputSchema>,
 ): Promise<ToolResult> {
 	const input = markDefectRepairedInputSchema.parse(args)
+	// Only on a trip in the space the call names (#137).
+	const found = await findTripInSpace(
+		caller,
+		input.trip_id,
+		input.organization_id,
+	)
+	if (isToolResult(found)) return found
 	let files: Parameters<typeof recordRepair>[2]
 	try {
 		files = {
@@ -274,6 +290,7 @@ export const undoDefectRepairInputSchema = z.object({
 		.int()
 		.positive()
 		.describe('From list_defects or mark_defect_repaired'),
+	organization_id: tripOrganizationId,
 })
 
 export async function undoDefectRepair(
@@ -281,19 +298,23 @@ export async function undoDefectRepair(
 	args: z.infer<typeof undoDefectRepairInputSchema>,
 ): Promise<ToolResult> {
 	const input = undoDefectRepairInputSchema.parse(args)
+	const notFound = {
+		summary: `Repair ${input.repair_id} wasn't found. Use list_defects with status "repaired" to find it.`,
+		data: { status: 'not_found' },
+		isError: true,
+	}
+	// Only on a trip in the space the call names (#137).
+	const tripId = await getRepairTripIdDb(input.repair_id, caller.email)
+	if (tripId === undefined) return notFound
+	const found = await findTripInSpace(caller, tripId, input.organization_id)
+	if (isToolResult(found)) return found
 	const removed = await undoRepair(
 		caller.email,
 		input.repair_id,
 		repairSource(caller),
 		caller.userId,
 	)
-	if (!removed) {
-		return {
-			summary: `Repair ${input.repair_id} wasn't found. Use list_defects with status "repaired" to find it.`,
-			data: { status: 'not_found' },
-			isError: true,
-		}
-	}
+	if (!removed) return notFound
 	return {
 		summary: `Undid the repair of ${removed.defect} on trip ${removed.trip_id}; it shows as open again.`,
 		data: { status: 'undone', ...removed },

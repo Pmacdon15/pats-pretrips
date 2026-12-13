@@ -1,12 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+// The trip's space check (src/lib/trip-space.ts): the trip is in the active
+// space unless a test says otherwise (#137).
+const space = vi.hoisted(() => ({ getTripInActiveSpace: vi.fn() }))
+vi.mock('@/lib/trip-space', () => space)
+beforeEach(() => {
+	space.getTripInActiveSpace.mockResolvedValue({ tripid: 1 })
+})
+
 const mocks = vi.hoisted(() => ({
 	email: vi.fn(),
 	updateTag: vi.fn(),
 	addTripPhotos: vi.fn(),
 	removeTripPhoto: vi.fn(),
+	getPhotoDb: vi.fn(),
 	rateLimit: vi.fn(),
 }))
+vi.mock('@/lib/db/photos', () => ({ getPhotoDb: mocks.getPhotoDb }))
 vi.mock('@/lib/rate-limit', async (original) => ({
 	...(await original<typeof import('@/lib/rate-limit')>()),
 	rateLimit: mocks.rateLimit,
@@ -45,6 +55,7 @@ beforeEach(() => {
 	mocks.rateLimit.mockResolvedValue({ ok: true })
 	mocks.addTripPhotos.mockResolvedValue({ ok: true, photos: [{ id: 3 }] })
 	mocks.removeTripPhoto.mockResolvedValue({ ok: true, photo: { id: 3 } })
+	mocks.getPhotoDb.mockResolvedValue({ id: 3, trip_id: 1 })
 })
 
 describe('addDefectPhotos', () => {
@@ -86,6 +97,15 @@ describe('addDefectPhotos', () => {
 		expect(mocks.addTripPhotos).not.toHaveBeenCalled()
 	})
 
+	it('refuses a trip from another space (#137)', async () => {
+		space.getTripInActiveSpace.mockResolvedValue(undefined)
+		expect(await addDefectPhotos(form())).toEqual({
+			errorMessage: 'Trip not found',
+		})
+		expect(space.getTripInActiveSpace).toHaveBeenCalledWith(1, 'pat@x.com')
+		expect(mocks.addTripPhotos).not.toHaveBeenCalled()
+	})
+
 	it('passes on why photos were refused, and hides other errors', async () => {
 		mocks.addTripPhotos.mockResolvedValue({
 			ok: false,
@@ -105,6 +125,19 @@ describe('addDefectPhotos', () => {
 })
 
 describe('deleteDefectPhoto', () => {
+	it('refuses a photo on a trip from another space, or not found (#137)', async () => {
+		space.getTripInActiveSpace.mockResolvedValue(undefined)
+		expect(await deleteDefectPhoto(3)).toEqual({
+			errorMessage: 'That photo was not found.',
+		})
+		expect(space.getTripInActiveSpace).toHaveBeenCalledWith(1, 'pat@x.com')
+		mocks.getPhotoDb.mockResolvedValue(undefined)
+		expect(await deleteDefectPhoto(3)).toEqual({
+			errorMessage: 'That photo was not found.',
+		})
+		expect(mocks.removeTripPhoto).not.toHaveBeenCalled()
+	})
+
 	it('deletes the driver’s photo', async () => {
 		await expect(deleteDefectPhoto(3)).resolves.toEqual({
 			value: { id: 3 },

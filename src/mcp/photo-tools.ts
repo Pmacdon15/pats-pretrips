@@ -1,6 +1,5 @@
 import { z } from 'zod'
-import { type DefectPhoto, listTripPhotosDb } from '@/lib/db/photos'
-import { getTripDb } from '@/lib/db/trips'
+import { type DefectPhoto, getPhotoDb, listTripPhotosDb } from '@/lib/db/photos'
 import { appUrl } from '@/lib/email/config'
 import { errorForLog } from '@/lib/log'
 import { blobConfigured } from '@/lib/photos/blob'
@@ -15,6 +14,7 @@ import { MAX_PHOTOS_PER_TRIP } from '@/lib/photos/places'
 import { FileError, fromBase64 } from '@/lib/repairs/compress'
 import type { Trip } from '@/lib/types/types'
 import { repairSource } from './repair-tools'
+import { findTripInSpace, isToolResult, tripOrganizationId } from './spaces'
 import type { McpCaller, ToolResult } from './tools'
 
 /*
@@ -59,6 +59,7 @@ const tripId = z
 
 export const addDefectPhotosInputSchema = z.object({
 	trip_id: tripId,
+	organization_id: tripOrganizationId,
 	photos: z
 		.array(
 			z.object({
@@ -91,6 +92,13 @@ export async function addDefectPhotos(
 	args: z.input<typeof addDefectPhotosInputSchema>,
 ): Promise<ToolResult> {
 	const input = addDefectPhotosInputSchema.parse(args)
+	// Only on a trip in the space the call names (#137).
+	const found = await findTripInSpace(
+		caller,
+		input.trip_id,
+		input.organization_id,
+	)
+	if (isToolResult(found)) return found
 	let uploads: { bytes: Uint8Array; defect?: string }[]
 	try {
 		uploads = input.photos.map((p) => ({
@@ -113,6 +121,7 @@ export async function addDefectPhotos(
 		uploads,
 		repairSource(caller),
 		caller.userId,
+		found.trip,
 	)
 	if (!result.ok) {
 		return {
@@ -133,6 +142,7 @@ export async function addDefectPhotos(
 
 export const getDefectPhotosInputSchema = z.object({
 	trip_id: tripId,
+	organization_id: tripOrganizationId,
 	photo_id: z
 		.number()
 		.int()
@@ -148,14 +158,14 @@ export async function getDefectPhotos(
 	args: z.input<typeof getDefectPhotosInputSchema>,
 ): Promise<ToolResult> {
 	const input = getDefectPhotosInputSchema.parse(args)
-	const trip = await getTripDb(input.trip_id, caller.email)
-	if (!trip) {
-		return {
-			summary: `Trip ${input.trip_id} wasn't found.`,
-			data: { status: 'not_found' },
-			isError: true,
-		}
-	}
+	// Only a trip in the space the call names (#137).
+	const found = await findTripInSpace(
+		caller,
+		input.trip_id,
+		input.organization_id,
+	)
+	if (isToolResult(found)) return found
+	const { trip } = found
 	if (!blobConfigured()) {
 		return {
 			summary: 'Photo storage isn’t set up on the server yet.',
@@ -196,6 +206,7 @@ export const deleteDefectPhotoInputSchema = z.object({
 		.int()
 		.positive()
 		.describe('From get_trip, get_defect_photos or add_defect_photos'),
+	organization_id: tripOrganizationId,
 })
 
 export async function deleteDefectPhoto(
@@ -203,6 +214,21 @@ export async function deleteDefectPhoto(
 	args: z.input<typeof deleteDefectPhotoInputSchema>,
 ): Promise<ToolResult> {
 	const input = deleteDefectPhotoInputSchema.parse(args)
+	// Only from a trip in the space the call names (#137).
+	const photo = await getPhotoDb(input.photo_id, caller.email)
+	if (!photo) {
+		return {
+			summary: `Photo ${input.photo_id} wasn't found.`,
+			data: { status: 'not_found' },
+			isError: true,
+		}
+	}
+	const found = await findTripInSpace(
+		caller,
+		photo.trip_id,
+		input.organization_id,
+	)
+	if (isToolResult(found)) return found
 	const result = await removeTripPhoto(
 		caller.email,
 		input.photo_id,

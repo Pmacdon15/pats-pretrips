@@ -16,6 +16,7 @@ import {
 	createRepairDb,
 	deleteRepairDb,
 	getRepairFileDb,
+	getRepairTripIdDb,
 	listDriverRepairsDb,
 	listTripRepairsDb,
 	listTripsWithDefectsDb,
@@ -198,6 +199,19 @@ describe('listTripsWithDefectsDb', () => {
 		expect(sql.queries()[0].values).toEqual(['pat@x.com', null, 300])
 		await listTripsWithDefectsDb('pat@x.com', 'org_1', 5)
 		expect(sql.queries()[1].values).toEqual(['pat@x.com', 'org_1', 5])
+	})
+})
+
+describe('getRepairTripIdDb', () => {
+	it("reads the trip of one of the driver's repairs", async () => {
+		sql.respond(() => [{ trip_id: '4' }])
+		expect(await getRepairTripIdDb(7, 'pat@x.com')).toBe(4)
+		expect(sql.queries()[0].text).toContain('driver_email')
+		expect(sql.queries()[0].values).toEqual([7, 'pat@x.com'])
+	})
+
+	it("is undefined when the repair isn't the driver's", async () => {
+		expect(await getRepairTripIdDb(7, 'pat@x.com')).toBeUndefined()
 	})
 })
 

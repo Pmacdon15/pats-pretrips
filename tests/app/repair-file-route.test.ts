@@ -1,8 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ email: vi.fn(), getRepairFileDb: vi.fn() }))
+// The trip's space check (src/lib/trip-space.ts): the trip is in the active
+// space unless a test says otherwise (#137).
+const space = vi.hoisted(() => ({ getTripInActiveSpace: vi.fn() }))
+vi.mock('@/lib/trip-space', () => space)
+beforeEach(() => {
+	space.getTripInActiveSpace.mockResolvedValue({ tripid: 1 })
+})
+
+const mocks = vi.hoisted(() => ({
+	email: vi.fn(),
+	getRepairFileDb: vi.fn(),
+	getRepairTripIdDb: vi.fn(),
+}))
 vi.mock('@/lib/auth', () => ({ getDriverEmail: mocks.email }))
-vi.mock('@/lib/db/repairs', () => ({ getRepairFileDb: mocks.getRepairFileDb }))
+vi.mock('@/lib/db/repairs', () => ({
+	getRepairFileDb: mocks.getRepairFileDb,
+	getRepairTripIdDb: mocks.getRepairTripIdDb,
+}))
 
 import { GET } from '@/app/api/repairs/[repairId]/[kind]/route'
 
@@ -16,6 +31,7 @@ const get = (repairId: string, kind: string, query = '') =>
 
 beforeEach(() => {
 	mocks.email.mockResolvedValue('pat@x.com')
+	mocks.getRepairTripIdDb.mockResolvedValue(1)
 	mocks.getRepairFileDb.mockResolvedValue({
 		bytes: Buffer.from('%PDF'),
 		type: 'application/pdf',
@@ -27,6 +43,18 @@ const FILE_CSP =
 	"default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox; frame-ancestors 'self'"
 
 describe('GET /api/repairs/[repairId]/[kind]', () => {
+	it('answers 404 for a repair on a trip in another space (#137)', async () => {
+		space.getTripInActiveSpace.mockResolvedValue(undefined)
+		expect((await get('7', 'invoice')).status).toBe(404)
+		expect(space.getTripInActiveSpace).toHaveBeenCalledWith(1, 'pat@x.com')
+		expect(mocks.getRepairFileDb).not.toHaveBeenCalled()
+
+		space.getTripInActiveSpace.mockResolvedValue({ tripid: 1 })
+		mocks.getRepairTripIdDb.mockResolvedValue(undefined)
+		expect((await get('7', 'invoice')).status).toBe(404)
+		expect(mocks.getRepairFileDb).not.toHaveBeenCalled()
+	})
+
 	it('always downloads a PDF invoice, sandboxed and private', async () => {
 		const res = await get('7', 'invoice')
 		expect(res.status).toBe(200)

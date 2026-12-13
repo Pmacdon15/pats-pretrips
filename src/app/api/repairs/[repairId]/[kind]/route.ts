@@ -1,6 +1,7 @@
 import { getDriverEmail } from '@/lib/auth'
-import { getRepairFileDb } from '@/lib/db/repairs'
+import { getRepairFileDb, getRepairTripIdDb } from '@/lib/db/repairs'
 import { fileResponse } from '@/lib/file-response'
+import { getTripInActiveSpace } from '@/lib/trip-space'
 
 /*
  * A repair's invoice or signature, for the signed-in driver who recorded it.
@@ -22,6 +23,11 @@ export async function GET(
 	const email = await getDriverEmail()
 	if (!email) return new Response('Sign in first', { status: 401 })
 
+	// Only for a repair on a trip started in the active space (#137).
+	const tripId = await getRepairTripIdDb(id, email)
+	if (tripId === undefined || !(await getTripInActiveSpace(tripId, email))) {
+		return new Response('Not found', { status: 404 })
+	}
 	const file = await getRepairFileDb(id, email, kind)
 	if (!file) return new Response('Not found', { status: 404 })
 

@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ getOrganizationMembershipList: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+	getOrganizationMembershipList: vi.fn(),
+	getTripDb: vi.fn(),
+}))
+vi.mock('@/lib/db/trips', () => ({ getTripDb: mocks.getTripDb }))
 vi.mock('@clerk/nextjs/server', () => ({
 	clerkClient: async () => ({
 		users: {
@@ -10,6 +14,7 @@ vi.mock('@clerk/nextjs/server', () => ({
 }))
 
 import {
+	findTripInSpace,
 	inOrg,
 	isToolResult,
 	listCallerOrgs,
@@ -187,5 +192,66 @@ describe('listOrganizations', () => {
 		const result = await listOrganizations(caller)
 		expect(result.summary).toMatch(/doesn't belong to any organization/)
 		expect(result.data).toEqual({ organizations: [] })
+	})
+})
+
+describe('findTripInSpace (#137)', () => {
+	const personalTrip = { tripid: 4, clerk_org_id: null }
+	const acmeTrip = { tripid: 4, clerk_org_id: 'org_1' }
+
+	it('finds a personal trip without an organization_id', async () => {
+		mocks.getTripDb.mockResolvedValue(personalTrip)
+		expect(await findTripInSpace(caller, 4, undefined)).toEqual({
+			trip: personalTrip,
+			space: { kind: 'personal' },
+		})
+		expect(mocks.getTripDb).toHaveBeenCalledWith(4, 'pat@x.com')
+	})
+
+	it("finds an organization's trip with its organization_id", async () => {
+		mocks.getTripDb.mockResolvedValue(acmeTrip)
+		expect(await findTripInSpace(caller, 4, 'org_1')).toMatchObject({
+			trip: acmeTrip,
+			space: { kind: 'org', orgId: 'org_1' },
+		})
+	})
+
+	it("doesn't find an organization's trip in another space", async () => {
+		mocks.getTripDb.mockResolvedValue(acmeTrip)
+		expect(await findTripInSpace(caller, 4, undefined)).toEqual({
+			summary:
+				"Trip 4 wasn't found in the driver's personal space. Trips belong to the space they were started in: find it with list_trips, and pass the same organization_id (or none, for the personal space) here.",
+			data: { status: 'not_found', space: 'personal' },
+			isError: true,
+		})
+		expect(await findTripInSpace(caller, 4, 'org_2')).toMatchObject({
+			isError: true,
+			summary: expect.stringContaining('in Beta (organization_id org_2)'),
+			data: { status: 'not_found', organization_id: 'org_2' },
+		})
+	})
+
+	it("doesn't find a personal trip in an organization", async () => {
+		mocks.getTripDb.mockResolvedValue(personalTrip)
+		expect(await findTripInSpace(caller, 4, 'org_1')).toMatchObject({
+			isError: true,
+			data: { status: 'not_found' },
+		})
+	})
+
+	it("refuses an organization the driver isn't in, before reading the trip", async () => {
+		expect(await findTripInSpace(caller, 4, 'org_9')).toMatchObject({
+			isError: true,
+			data: { status: 'not_a_member' },
+		})
+		expect(mocks.getTripDb).not.toHaveBeenCalled()
+	})
+
+	it('says a missing trip was not found', async () => {
+		mocks.getTripDb.mockResolvedValue(undefined)
+		expect(await findTripInSpace(caller, 4, undefined)).toMatchObject({
+			isError: true,
+			data: { status: 'not_found' },
+		})
 	})
 })

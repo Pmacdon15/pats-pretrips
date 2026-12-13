@@ -2,12 +2,13 @@
 
 import { getDriver } from '@/lib/auth'
 import { revalidateDriverTrips } from '@/lib/cache/revalidate'
-import type { Repair } from '@/lib/db/repairs'
+import { getRepairTripIdDb, type Repair } from '@/lib/db/repairs'
 import { errorForLog } from '@/lib/log'
 import { rateLimit, rateLimitMessage } from '@/lib/rate-limit'
 import { REPAIR_UPLOADS } from '@/lib/rate-limit/limits'
 import { fromBase64 } from '@/lib/repairs/compress'
 import { recordRepair, undoRepair } from '@/lib/repairs/repairs'
+import { getTripInActiveSpace } from '@/lib/trip-space'
 
 /*
  * Marking defects repaired from the web app. The form posts FormData: the
@@ -45,11 +46,16 @@ export async function markDefectRepaired(
 				}
 			: null
 
+	const tripId = Number(field(form, 'tripId'))
 	try {
+		// Only on a trip started in the active space (#137).
+		if (!(await getTripInActiveSpace(tripId, email))) {
+			return { errorMessage: `Trip ${tripId} wasn't found.` }
+		}
 		const result = await recordRepair(
 			email,
 			{
-				tripId: Number(field(form, 'tripId')),
+				tripId,
 				defect: field(form, 'defect') ?? '',
 				repairedOn: field(form, 'repairedOn') || undefined,
 				mechanicName: field(form, 'mechanicName'),
@@ -77,6 +83,16 @@ export async function undoDefectRepair(
 	if (!driver) return { errorMessage: 'Must be logged in' }
 	const { email } = driver
 	try {
+		// Only on a trip started in the active space (#137).
+		const tripId = Number.isInteger(repairId)
+			? await getRepairTripIdDb(repairId, email)
+			: undefined
+		if (
+			tripId === undefined ||
+			!(await getTripInActiveSpace(tripId, email))
+		) {
+			return { errorMessage: 'That repair was not found.' }
+		}
 		const removed = await undoRepair(email, repairId, 'web', driver.userId)
 		if (!removed) return { errorMessage: 'That repair was not found.' }
 		revalidateDriverTrips(email)

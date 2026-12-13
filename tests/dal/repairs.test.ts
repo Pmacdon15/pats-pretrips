@@ -1,6 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { repair } from '../helpers/fixtures'
 
+// The trip's space check (src/lib/trip-space.ts): the trip is in the active
+// space unless a test says otherwise (#137).
+const space = vi.hoisted(() => ({ getTripInActiveSpace: vi.fn() }))
+vi.mock('@/lib/trip-space', () => space)
+beforeEach(() => {
+	space.getTripInActiveSpace.mockResolvedValue({ tripid: 1 })
+})
+
 const mocks = vi.hoisted(() => ({
 	email: vi.fn(),
 	space: vi.fn(),
@@ -31,6 +39,13 @@ describe('fetchTripRepairs', () => {
 		mocks.listTripRepairsDb.mockResolvedValue([repair()])
 		expect(await fetchTripRepairs(1)).toEqual([repair()])
 		expect(mocks.listTripRepairsDb).toHaveBeenCalledWith(1, 'pat@x.com')
+	})
+
+	it('is empty for a trip in another space (#137)', async () => {
+		space.getTripInActiveSpace.mockResolvedValue(undefined)
+		expect(await fetchTripRepairs(1)).toEqual([])
+		expect(space.getTripInActiveSpace).toHaveBeenCalledWith(1, 'pat@x.com')
+		expect(mocks.listTripRepairsDb).not.toHaveBeenCalled()
 	})
 
 	it('is empty when signed out, for a bad id, or when the query fails', async () => {

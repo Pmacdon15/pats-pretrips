@@ -566,6 +566,16 @@ describe('updateTrip', () => {
 		})
 	})
 
+	it("doesn't change a trip from another space (#137)", async () => {
+		mocks.getTripDb.mockResolvedValue(recent({ clerk_org_id: 'org_1' }))
+		const result = await updateTrip(caller, { trip_id: 1, odometer: 1 })
+		expect(result).toMatchObject({
+			isError: true,
+			data: { status: 'not_found', space: 'personal' },
+		})
+		expect(mocks.updateTripDb).not.toHaveBeenCalled()
+	})
+
 	it('refuses trips older than 24 hours', async () => {
 		mocks.getTripDb.mockResolvedValue(old())
 		const result = await updateTrip(caller, { trip_id: 1, odometer: 1 })
@@ -1070,6 +1080,16 @@ describe('getTrip', () => {
 		mocks.getTripDb.mockResolvedValue(undefined)
 		const result = await getTrip(caller, { trip_id: 1 })
 		expect(result.isError).toBe(true)
+	})
+
+	it("doesn't show a trip from another space (#137)", async () => {
+		mocks.getTripDb.mockResolvedValue(recent({ clerk_org_id: 'org_1' }))
+		const result = await getTrip(caller, { trip_id: 1 })
+		expect(result).toMatchObject({
+			isError: true,
+			data: { status: 'not_found', space: 'personal' },
+		})
+		expect(repairMocks.listTripRepairsDb).not.toHaveBeenCalled()
 	})
 
 	it('lists its defect photos and points to get_defect_photos', async () => {

@@ -8,6 +8,12 @@ const mocks = vi.hoisted(() => ({
 	recordRepair: vi.fn(),
 	undoRepair: vi.fn(),
 	getOrganizationMembershipList: vi.fn(),
+	getRepairTripIdDb: vi.fn(),
+	getTripDb: vi.fn(),
+}))
+vi.mock('@/lib/db/trips', async (original) => ({
+	...(await original<typeof import('@/lib/db/trips')>()),
+	getTripDb: mocks.getTripDb,
 }))
 vi.mock('@clerk/nextjs/server', () => ({
 	clerkClient: async () => ({
@@ -20,6 +26,7 @@ vi.mock('@/lib/db/repairs', () => ({
 	listTripRepairsDb: mocks.listTripRepairsDb,
 	listDriverRepairsDb: mocks.listDriverRepairsDb,
 	listTripsWithDefectsDb: mocks.listTripsWithDefectsDb,
+	getRepairTripIdDb: mocks.getRepairTripIdDb,
 }))
 vi.mock('@/lib/repairs/repairs', () => ({
 	recordRepair: mocks.recordRepair,
@@ -45,6 +52,8 @@ const withTrip = (over = {}) => ({
 
 beforeEach(() => {
 	vi.stubEnv('APP_URL', 'https://app.test/')
+	mocks.getTripDb.mockResolvedValue(trip())
+	mocks.getRepairTripIdDb.mockResolvedValue(1)
 	mocks.listTripsWithDefectsDb.mockResolvedValue([
 		{
 			tripid: 1,
@@ -369,5 +378,59 @@ describe('undoDefectRepair', () => {
 			isError: true,
 			data: { status: 'not_found' },
 		})
+	})
+})
+
+describe('repairs on a trip in another space (#137)', () => {
+	beforeEach(() => {
+		mocks.getTripDb.mockResolvedValue(trip({ clerk_org_id: 'org_1' }))
+	})
+
+	it("doesn't mark its defects repaired", async () => {
+		const result = await markDefectRepaired(caller, {
+			trip_id: 1,
+			defect: 'Cab',
+			mechanic_name: 'Sam',
+		})
+		expect(result).toMatchObject({
+			isError: true,
+			data: { status: 'not_found', space: 'personal' },
+		})
+		expect(mocks.recordRepair).not.toHaveBeenCalled()
+	})
+
+	it("doesn't undo its repairs", async () => {
+		expect(await undoDefectRepair(caller, { repair_id: 7 })).toMatchObject({
+			isError: true,
+			data: { status: 'not_found', space: 'personal' },
+		})
+		expect(mocks.getRepairTripIdDb).toHaveBeenCalledWith(7, 'pat@x.com')
+		expect(mocks.undoRepair).not.toHaveBeenCalled()
+	})
+
+	it("says a repair that isn't the driver's wasn't found", async () => {
+		mocks.getRepairTripIdDb.mockResolvedValue(undefined)
+		expect(await undoDefectRepair(caller, { repair_id: 7 })).toMatchObject({
+			isError: true,
+			data: { status: 'not_found' },
+		})
+		expect(mocks.undoRepair).not.toHaveBeenCalled()
+	})
+
+	it("works in the trip's own organization", async () => {
+		mocks.getOrganizationMembershipList.mockResolvedValue({
+			data: [
+				{
+					role: 'org:member',
+					organization: { id: 'org_1', name: 'Acme', slug: null },
+				},
+			],
+		})
+		mocks.undoRepair.mockResolvedValue({ id: 7, trip_id: 1, defect: 'Cab' })
+		const result = await undoDefectRepair(
+			{ ...caller, userId: 'user_1' },
+			{ repair_id: 7, organization_id: 'org_1' },
+		)
+		expect(result.data).toMatchObject({ status: 'undone' })
 	})
 })

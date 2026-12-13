@@ -1,6 +1,7 @@
-import { getDriverEmail, getSpace } from '@/lib/auth'
-import { getTripDb, listTripsDb } from '@/lib/db/trips'
+import { getDriverEmail } from '@/lib/auth'
+import { listTripsDb } from '@/lib/db/trips'
 import { errorForLog } from '@/lib/log'
+import { activeOrgId, getTripInActiveSpace } from '@/lib/trip-space'
 import type { Trip } from '@/lib/types/types'
 
 /*
@@ -14,12 +15,6 @@ async function requireDriverEmail() {
 	const email = await getDriverEmail()
 	if (!email) throw new Error('Email is required')
 	return email
-}
-
-/** The active organization's id, or null in the personal space. */
-async function activeOrgId() {
-	const space = await getSpace()
-	return space?.kind === 'org' ? space.orgId : null
 }
 
 export async function fetchCurrentTrips(page: number = 1, limit: number = 7) {
@@ -44,10 +39,14 @@ export async function fetchPastTrips(page: number = 1, limit: number = 7) {
 	}
 }
 
+/**
+ * One of the driver's trips, only in the space it was started in: opened
+ * from another organization or the personal space it's not found (#137).
+ */
 export async function fetchTrip(tripId: number) {
 	const email = await requireDriverEmail()
 	try {
-		return await getTripDb(tripId, email)
+		return await getTripInActiveSpace(tripId, email)
 	} catch (error: unknown) {
 		console.error('Error fetching trip:', errorForLog(error))
 	}

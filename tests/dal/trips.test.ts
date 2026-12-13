@@ -105,6 +105,27 @@ describe('fetchTrip', () => {
 		expect(mocks.getTripDb).toHaveBeenCalledWith(1, 'pat@x.com')
 	})
 
+	it("doesn't open another organization's trip after switching (#137)", async () => {
+		mocks.getTripDb.mockResolvedValue({ ...trip, clerk_org_id: 'org_1' })
+		mocks.getSpace.mockResolvedValue({
+			kind: 'org',
+			orgId: 'org_2',
+			isAdmin: false,
+		})
+		await expect(fetchTrip(1)).resolves.toBeUndefined()
+		mocks.getSpace.mockResolvedValue({ kind: 'personal', isAdmin: true })
+		await expect(fetchTrip(1)).resolves.toBeUndefined()
+		mocks.getSpace.mockResolvedValue({
+			kind: 'org',
+			orgId: 'org_1',
+			isAdmin: false,
+		})
+		await expect(fetchTrip(1)).resolves.toEqual({
+			...trip,
+			clerk_org_id: 'org_1',
+		})
+	})
+
 	it('requires a signed-in driver', async () => {
 		mocks.getUser.mockResolvedValue({})
 		await expect(fetchTrip(1)).rejects.toThrow('Email is required')

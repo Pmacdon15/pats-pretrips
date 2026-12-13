@@ -2,12 +2,13 @@
 
 import { getDriver } from '@/lib/auth'
 import { revalidateDriverTrips } from '@/lib/cache/revalidate'
-import type { DefectPhoto } from '@/lib/db/photos'
+import { type DefectPhoto, getPhotoDb } from '@/lib/db/photos'
 import { errorForLog } from '@/lib/log'
 import { photoUploadsFromForm } from '@/lib/photos/form'
 import { addTripPhotos, removeTripPhoto } from '@/lib/photos/photos'
 import { rateLimit, rateLimitMessage } from '@/lib/rate-limit'
 import { PHOTO_WRITES } from '@/lib/rate-limit/limits'
+import { getTripInActiveSpace } from '@/lib/trip-space'
 
 /*
  * Defect photos from the web app. The form posts FormData: the trip id and
@@ -33,12 +34,16 @@ export async function addDefectPhotos(
 	try {
 		const uploads = await photoUploadsFromForm(form)
 		if (uploads.length === 0) return { errorMessage: 'Add a photo first.' }
+		// Only on a trip started in the active space (#137).
+		const trip = await getTripInActiveSpace(tripId, email)
+		if (!trip) return { errorMessage: 'Trip not found' }
 		const result = await addTripPhotos(
 			email,
 			tripId,
 			uploads,
 			'web',
 			driver.userId,
+			trip,
 		)
 		if (!result.ok) return { errorMessage: result.message }
 		revalidateDriverTrips(email)
@@ -60,6 +65,11 @@ export async function deleteDefectPhoto(
 		return { errorMessage: rateLimitMessage(limited.retryAfter) }
 	}
 	try {
+		// Only from a trip started in the active space (#137).
+		const photo = await getPhotoDb(photoId, email)
+		if (!photo || !(await getTripInActiveSpace(photo.trip_id, email))) {
+			return { errorMessage: 'That photo was not found.' }
+		}
 		const result = await removeTripPhoto(
 			email,
 			photoId,
