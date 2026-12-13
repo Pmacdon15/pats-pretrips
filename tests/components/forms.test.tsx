@@ -623,6 +623,49 @@ describe('AddTripForm', () => {
 	})
 })
 
+describe('AddTripForm defect photos', () => {
+	it('sends the photos taken on the form with the pre-trip', async () => {
+		URL.createObjectURL = vi.fn(() => 'blob:preview')
+		URL.revokeObjectURL = vi.fn()
+		render(
+			<AddTripForm
+				onDone={vi.fn()}
+				setOptimisticCurrentTrips={vi.fn()}
+			/>,
+		)
+		const user = userEvent.setup()
+		await user.type(screen.getByLabelText('Carrier'), 'Acme')
+		await user.type(screen.getByLabelText('Carrier address'), '1 Main St')
+		await user.type(
+			screen.getByLabelText('Inspection address'),
+			'123 North St',
+		)
+		await user.type(screen.getByLabelText('Make'), 'Volvo')
+		await user.type(screen.getByLabelText('Model'), 'VNL')
+		await user.type(screen.getByLabelText('Odometer'), '1500')
+		await user.click(chip('Horn'))
+		await user.type(screen.getByLabelText('Remarks'), 'Loud')
+		// jsdom can't decode the image, so it goes up as it is.
+		await user.upload(
+			screen.getByLabelText('Choose defect photos'),
+			new File(['jpg'], 'horn.jpg', { type: 'image/jpeg' }),
+		)
+		expect(screen.getByLabelText('Defect in photo 1')).toHaveValue('Horn')
+
+		await user.click(screen.getByRole('button', { name: 'Save pre-trip' }))
+
+		const { photos } = mocks.addTrip.mock.calls[0][0] as {
+			photos: FormData
+		}
+		expect((photos.get('photo') as File).name).toBe('horn.jpg')
+		expect(photos.get('defect')).toBe('Horn')
+		// The form starts again with no photos.
+		expect(
+			screen.queryByLabelText('Defect in photo 1'),
+		).not.toBeInTheDocument()
+	})
+})
+
 describe('AddTripForm signature', () => {
 	const fill = async (user: ReturnType<typeof userEvent.setup>) => {
 		await user.type(screen.getByLabelText('Carrier'), 'Acme')

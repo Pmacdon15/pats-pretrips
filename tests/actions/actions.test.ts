@@ -9,7 +9,9 @@ const mocks = vi.hoisted(() => ({
 	prepareAutoEmailDAL: vi.fn(),
 	after: vi.fn(),
 	rateLimit: vi.fn(),
+	addTripPhotos: vi.fn(),
 }))
+vi.mock('@/lib/photos/photos', () => ({ addTripPhotos: mocks.addTripPhotos }))
 vi.mock('@/lib/rate-limit', async (original) => ({
 	...(await original<typeof import('@/lib/rate-limit')>()),
 	rateLimit: mocks.rateLimit,
@@ -19,6 +21,10 @@ vi.mock('@/lib/rate-limit', async (original) => ({
 vi.mock('@/lib/auth', () => ({
 	getDriverEmail: async () =>
 		((await mocks.getUser()) as { email?: string } | null)?.email ?? null,
+	getDriver: async () => {
+		const user = (await mocks.getUser()) as { email?: string } | null
+		return user?.email ? { userId: 'user_1', email: user.email } : null
+	},
 }))
 vi.mock('next/cache', () => ({ updateTag: mocks.updateTag }))
 vi.mock('next/server', () => ({ after: mocks.after }))
@@ -89,6 +95,82 @@ describe('addOnRouteDefects', () => {
 })
 
 describe('addTrip', () => {
+	const photoForm = () => {
+		const f = new FormData()
+		f.append('photo', new File(['jpg'], 'a.jpg', { type: 'image/jpeg' }))
+		f.append('defect', 'Horn')
+		return f
+	}
+
+	it('saves the photos taken with the pre-trip before it is emailed', async () => {
+		const saved = { tripid: 1, driveremail: 'pat@x.com' }
+		const order: string[] = []
+		mocks.addTripDAL.mockResolvedValue(okAsync(saved))
+		mocks.addTripPhotos.mockImplementation(async () => {
+			order.push('photos')
+			return { ok: true, photos: [] }
+		})
+		mocks.prepareAutoEmailDAL.mockImplementation(async () => {
+			order.push('email')
+			return null
+		})
+		await expect(addTrip(form, photoForm())).resolves.toEqual({
+			value: saved,
+		})
+		expect(order).toEqual(['photos', 'email'])
+		const [email, tripId, uploads, source, userId, known] =
+			mocks.addTripPhotos.mock.calls[0]
+		expect([email, tripId, source, userId, known]).toEqual([
+			'pat@x.com',
+			1,
+			'web',
+			'user_1',
+			saved,
+		])
+		expect(uploads[0].defect).toBe('Horn')
+	})
+
+	it('keeps the pre-trip when its photos are refused, and says so', async () => {
+		const saved = { tripid: 1, driveremail: 'pat@x.com' }
+		mocks.addTripDAL.mockResolvedValue(okAsync(saved))
+		mocks.addTripPhotos.mockResolvedValue({
+			ok: false,
+			status: 'not_configured',
+			message: 'No storage.',
+		})
+		await expect(addTrip(form, photoForm())).resolves.toEqual({
+			value: saved,
+			photoError: 'No storage.',
+		})
+		mocks.addTripPhotos.mockRejectedValue(new Error('blob down'))
+		await expect(addTrip(form, photoForm())).resolves.toEqual({
+			value: saved,
+			photoError: 'The photos could not be saved.',
+		})
+	})
+
+	it('saves no photos once the driver is signed out', async () => {
+		const saved = { tripid: 1, driveremail: 'pat@x.com' }
+		mocks.addTripDAL.mockResolvedValue(okAsync(saved))
+		mocks.getUser.mockResolvedValue(null)
+		await expect(addTrip(form, photoForm())).resolves.toEqual({
+			value: saved,
+			photoError: 'Must be logged in',
+		})
+		expect(mocks.addTripPhotos).not.toHaveBeenCalled()
+	})
+
+	it('saves no photos for a refused pre-trip, or without any', async () => {
+		mocks.addTripDAL.mockResolvedValue(errAsync({ reason: 'Nope' }))
+		await addTrip(form, photoForm())
+		mocks.addTripDAL.mockResolvedValue(
+			okAsync({ tripid: 1, driveremail: 'pat@x.com' }),
+		)
+		await addTrip(form, new FormData())
+		await addTrip(form)
+		expect(mocks.addTripPhotos).not.toHaveBeenCalled()
+	})
+
 	it("returns the trip and refreshes the driver's trips", async () => {
 		const saved = { tripid: 1, driveremail: 'Pat@X.com' }
 		mocks.addTripDAL.mockResolvedValue(okAsync(saved))

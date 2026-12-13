@@ -42,21 +42,31 @@ export const useAddTrip = () => {
 	return useMutation({
 		mutationFn: async ({
 			data,
+			photos,
 		}: {
 			data: z.infer<typeof schemaAddTripForm>
+			/** Defect photos taken on the form (see addTrip). */
+			photos?: FormData
 		}) => {
-			const res = await addTrip(data)
+			const res = photos
+				? await addTrip(data, photos)
+				: await addTrip(data)
 			if (res && 'errorMessage' in res) {
 				throw new Error(res.errorMessage)
 			}
-
+			if (res && 'photoError' in res) {
+				toast.warning('Pre-trip saved without its photos', {
+					description: `${res.photoError} You can add them from the trip's page.`,
+				})
+			} else {
+				toast.success('Pre-trip saved')
+			}
 			if (res && 'value' in res) {
 				return res.value
 			}
 			return res
 		},
 		onSuccess: (_trip, { data }) => {
-			toast.success('Pre-trip saved')
 			// A drawn signature may now be the driver's saved one.
 			if (data.saveSignature && data.signature !== 'saved') {
 				queryClient.invalidateQueries({

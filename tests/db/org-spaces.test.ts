@@ -316,6 +316,7 @@ describe("an organization's email settings", () => {
 			recipients: ['a@x.com', 'b@x.com'],
 			autoSend: true,
 			timeZone: 'UTC',
+			defectPhotos: 'both',
 		})
 		expect(sql.queries()[0].text).toContain(
 			'FROM pt_org_email_settings WHERE clerk_org_id = ?',
@@ -338,11 +339,53 @@ describe("an organization's email settings", () => {
 		await expect(getOrgEmailSettingsOrNone('org_1')).rejects.toThrow('down')
 	})
 
+	it('read and save without the defect_photos column before its migration', async () => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+		const noColumn = Object.assign(new Error('no column'), {
+			code: '42703',
+		})
+		sql.respond((call) =>
+			call.text.includes('defect_photos')
+				? noColumn
+				: [{ recipients: 'a@x.com', auto_send: true, time_zone: null }],
+		)
+		await expect(getOrgEmailSettingsOrNone('org_1')).resolves.toEqual({
+			recipients: ['a@x.com'],
+			autoSend: true,
+			timeZone: null,
+			defectPhotos: 'both',
+		})
+		const settings = {
+			recipients: ['a@x.com'],
+			autoSend: true,
+			timeZone: null,
+			defectPhotos: 'pdf' as const,
+		}
+		await expect(
+			saveOrgEmailSettingsDb('org_1', admin, settings),
+		).resolves.toEqual({ ...settings, defectPhotos: 'both' })
+		const last = sql.queries().at(-1)
+		expect(last?.text).toContain('INSERT INTO pt_org_email_settings')
+		expect(last?.text).not.toContain('defect_photos')
+		expect(last?.values).toEqual([
+			'org_1',
+			'a@x.com',
+			true,
+			null,
+			'boss@x.com',
+			'user_9',
+		])
+		await saveOrgEmailSettingsDb('org_1', { email: 'boss@x.com' }, settings)
+		expect(sql.queries().at(-1)?.values[5]).toBeNull()
+		log.mockRestore()
+	})
+
 	it('saves them for the organization, noting the admin', async () => {
 		const settings = {
 			recipients: ['a@x.com', 'b@x.com'],
 			autoSend: true,
 			timeZone: null,
+			defectPhotos: 'both' as const,
 		}
 		await expect(
 			saveOrgEmailSettingsDb('org_1', admin, settings),
@@ -355,10 +398,11 @@ describe("an organization's email settings", () => {
 			'a@x.com,b@x.com',
 			true,
 			null,
+			'both',
 			'boss@x.com',
 			'user_9',
 		])
 		await saveOrgEmailSettingsDb('org_1', { email: 'boss@x.com' }, settings)
-		expect(sql.queries()[1].values[5]).toBeNull()
+		expect(sql.queries()[1].values[6]).toBeNull()
 	})
 })

@@ -38,6 +38,12 @@ import {
 } from '@/lib/email/send-log'
 import { sendTripEmail } from '@/lib/email/trip-email'
 import { errorForLog } from '@/lib/log'
+import { loadTripPhotos } from '@/lib/photos/photos'
+import {
+	type PhotoPlace,
+	photosInEmail,
+	photosInPdf,
+} from '@/lib/photos/places'
 import type { Trip } from '@/lib/types/types'
 
 /*
@@ -103,6 +109,7 @@ export async function saveEmailSettingsDAL(data: {
 	recipients: string
 	autoSend: boolean
 	timeZone?: string
+	defectPhotos?: PhotoPlace
 }) {
 	const [driver, space] = await Promise.all([getDriver(), getSpace()])
 	if (!driver || !space) {
@@ -131,6 +138,10 @@ export async function saveEmailSettingsDAL(data: {
 			recipients,
 			autoSend: parsed.data.autoSend,
 			timeZone: parsed.data.timeZone ?? null,
+			// Left out: keep what the space has.
+			defectPhotos:
+				parsed.data.defectPhotos ??
+				(await spaceSettings(driver, space)).defectPhotos,
 		}
 		const settings = await (space.kind === 'org'
 			? saveOrgEmailSettingsDb(space.orgId, driver, values)
@@ -146,6 +157,7 @@ export async function saveEmailSettingsDAL(data: {
 				recipient_count: settings.recipients.length,
 				auto_send: settings.autoSend,
 				time_zone: settings.timeZone,
+				defect_photos: settings.defectPhotos,
 				...(space.kind === 'org' ? { org_id: space.orgId } : {}),
 			},
 		})
@@ -215,6 +227,26 @@ async function tripSignature(trip: Trip, driverEmail: string) {
 	return file?.bytes ?? null
 }
 
+/**
+ * The trip's defect photos with their images, when `place` puts them
+ * anywhere; none otherwise (nothing is read from Blob).
+ */
+async function tripPhotos(
+	tripId: number,
+	driverEmail: string,
+	place: PhotoPlace,
+) {
+	if (!photosInPdf(place) && !photosInEmail(place)) return []
+	return loadTripPhotos(tripId, driverEmail)
+}
+
+/** The active space's choice of where photos go; the default without one. */
+async function spacePhotoPlace(driver: Driver): Promise<PhotoPlace> {
+	const space = await getSpace()
+	if (!space) return 'both'
+	return (await spaceSettings(driver, space)).defectPhotos
+}
+
 /** Emails one of the driver's pre-trips, of any age, now. */
 export async function emailTripDAL(data: {
 	tripId: number
@@ -222,6 +254,8 @@ export async function emailTripDAL(data: {
 	/** Also send it to the signed-in driver's own address. */
 	copyToMe?: boolean
 	timeZone?: string
+	/** Where the defect photos go; the space's setting when left out. */
+	defectPhotos?: PhotoPlace
 }) {
 	const driver = await getDriver()
 	if (!driver) return errAsync({ reason: 'Must be logged in' } as const)
@@ -246,9 +280,12 @@ export async function emailTripDAL(data: {
 	try {
 		const trip = await getTripDb(parsed.data.tripId, driver.email)
 		if (!trip) return errAsync({ reason: 'Trip not found' } as const)
-		const [repairs, signature] = await Promise.all([
+		const place =
+			parsed.data.defectPhotos ?? (await spacePhotoPlace(driver))
+		const [repairs, signature, photos] = await Promise.all([
 			tripRepairs(parsed.data.tripId, driver.email),
 			tripSignature(trip, driver.email),
+			tripPhotos(parsed.data.tripId, driver.email, place),
 		])
 		// Within the driver's send limits, or nothing is sent.
 		const slot = await reserveEmailSend(driver.email, {
@@ -268,6 +305,8 @@ export async function emailTripDAL(data: {
 				parsed.data.timeZone,
 				repairs,
 				signature,
+				photos,
+				place,
 			)
 		} catch (e) {
 			await releaseEmailSend(driver.email, slot.id)
@@ -358,6 +397,12 @@ function autoEmailSender(
 				settings.timeZone ?? undefined,
 				[],
 				await tripSignature(trip, driver.email),
+				await tripPhotos(
+					Number(trip.tripid),
+					driver.email,
+					settings.defectPhotos,
+				),
+				settings.defectPhotos,
 			)
 			await confirmEmailSend(driver.email, slot.id, messageId)
 			await recordEmailSent(driver, slot.id, send, source)

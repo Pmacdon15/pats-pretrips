@@ -170,6 +170,8 @@ describe('recordEvents', () => {
 			'trip.signed',
 			'repair.recorded',
 			'repair.deleted',
+			'photo.added',
+			'photo.deleted',
 			'signature.saved',
 			'signature.deleted',
 			'signature.ai_signing_changed',

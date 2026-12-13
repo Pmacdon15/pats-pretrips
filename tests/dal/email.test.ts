@@ -21,6 +21,10 @@ const mocks = vi.hoisted(() => ({
 	releaseEmailSend: vi.fn(),
 	recordOwner: vi.fn(),
 	recordEvents: vi.fn(),
+	loadTripPhotos: vi.fn(),
+}))
+vi.mock('@/lib/photos/photos', () => ({
+	loadTripPhotos: mocks.loadTripPhotos,
 }))
 vi.mock('@/lib/db/owner-stamps', () => ({ recordOwner: mocks.recordOwner }))
 vi.mock('@/lib/db/audit-events', () => ({ recordEvents: mocks.recordEvents }))
@@ -69,6 +73,7 @@ const settings = {
 	recipients: ['a@x.com'],
 	autoSend: true,
 	timeZone: 'UTC',
+	defectPhotos: 'both' as const,
 }
 const pat = {
 	userId: 'user_1',
@@ -89,6 +94,7 @@ beforeEach(() => {
 		familyName: null,
 	}))
 	mocks.getEmailSettingsDb.mockResolvedValue(settings)
+	mocks.loadTripPhotos.mockResolvedValue([])
 	mocks.saveEmailSettingsDb.mockImplementation(async (_e, s) => s)
 	mocks.getTripDb.mockResolvedValue(trip())
 	mocks.sendTripEmail.mockResolvedValue('msg-1')
@@ -141,6 +147,8 @@ describe('saveEmailSettingsDAL', () => {
 			recipients: ['a@x.com', 'b@x.com'],
 			autoSend: true,
 			timeZone: 'UTC',
+			// Left out: the space keeps what it had.
+			defectPhotos: 'both',
 		})
 	})
 
@@ -153,6 +161,7 @@ describe('saveEmailSettingsDAL', () => {
 			recipients: [],
 			autoSend: false,
 			timeZone: null,
+			defectPhotos: 'both',
 		})
 	})
 
@@ -202,6 +211,8 @@ describe('emailTripDAL', () => {
 			'UTC',
 			[],
 			null,
+			[],
+			'both',
 		)
 		expect(mocks.getTripSignatureDb).not.toHaveBeenCalled()
 	})
@@ -352,6 +363,8 @@ describe('prepareAutoEmailDAL', () => {
 			'UTC',
 			[],
 			null,
+			[],
+			'both',
 		)
 		expect(mocks.reserveEmailSend).toHaveBeenCalledWith('pat@x.com', {
 			tripId: trip().tripid,
@@ -442,6 +455,8 @@ describe('prepareCallerAutoEmailDAL (trips started by AI apps)', () => {
 			'UTC',
 			[],
 			null,
+			[],
+			'both',
 		)
 		expect(mocks.reserveEmailSend).toHaveBeenCalledWith('pat@x.com', {
 			tripId: trip().tripid,
@@ -565,6 +580,7 @@ describe('the audit trail', () => {
 				recipient_count: 2,
 				auto_send: true,
 				time_zone: 'America/Toronto',
+				defect_photos: 'both',
 			},
 		})
 		expect(JSON.stringify(mocks.recordEvents.mock.calls)).not.toContain(
@@ -636,6 +652,7 @@ describe("in an organization's space", () => {
 		recipients: ['dispatch@org.com'],
 		autoSend: true,
 		timeZone: 'America/Edmonton',
+		defectPhotos: 'both' as const,
 	}
 	const member = { kind: 'org', orgId: 'org_1', isAdmin: false }
 	const admin = { kind: 'org', orgId: 'org_1', isAdmin: true }
@@ -678,6 +695,7 @@ describe("in an organization's space", () => {
 			recipients: ['dispatch@org.com'],
 			autoSend: true,
 			timeZone: null,
+			defectPhotos: 'both',
 		})
 		expect(mocks.saveOrgEmailSettingsDb).toHaveBeenCalledWith(
 			'org_1',
@@ -686,6 +704,7 @@ describe("in an organization's space", () => {
 				recipients: ['dispatch@org.com'],
 				autoSend: true,
 				timeZone: null,
+				defectPhotos: 'both',
 			},
 		)
 		expect(mocks.saveEmailSettingsDb).not.toHaveBeenCalled()
@@ -698,6 +717,7 @@ describe("in an organization's space", () => {
 				recipient_count: 1,
 				auto_send: true,
 				time_zone: null,
+				defect_photos: 'both',
 				org_id: 'org_1',
 			},
 		})
@@ -721,8 +741,89 @@ describe("in an organization's space", () => {
 			'America/Edmonton',
 			[],
 			null,
+			[],
+			'both',
 		)
 		// Send limits stay the driver's own.
 		expect(mocks.reserveEmailSend.mock.calls[0][0]).toBe('pat@x.com')
+	})
+})
+
+describe('defect photos', () => {
+	const photo = {
+		id: 5,
+		trip_id: 1,
+		defect: 'Tires',
+		bytes: Buffer.from('jpg'),
+	}
+
+	beforeEach(() => {
+		mocks.getTripDb.mockResolvedValue(trip())
+		mocks.listTripRepairsDb.mockResolvedValue([])
+		mocks.reserveEmailSend.mockResolvedValue({ ok: true, id: 'send_1' })
+		mocks.sendTripEmail.mockResolvedValue('msg_1')
+		mocks.loadTripPhotos.mockResolvedValue([photo])
+	})
+
+	it("go where the space's setting says, when the send doesn't choose", async () => {
+		mocks.getEmailSettingsDb.mockResolvedValue({
+			...settings,
+			defectPhotos: 'pdf',
+		})
+		await emailTripDAL({ tripId: 1, recipients: 'a@x.com' })
+		const call = mocks.sendTripEmail.mock.calls[0]
+		expect(call[6]).toEqual([photo])
+		expect(call[7]).toBe('pdf')
+		expect(mocks.loadTripPhotos).toHaveBeenCalledWith(1, 'pat@x.com')
+	})
+
+	it('go where the send chooses', async () => {
+		await emailTripDAL({
+			tripId: 1,
+			recipients: 'a@x.com',
+			defectPhotos: 'email',
+		})
+		expect(mocks.sendTripEmail.mock.calls[0][7]).toBe('email')
+		expect(mocks.getEmailSettingsDb).not.toHaveBeenCalled()
+	})
+
+	it("aren't read at all when left out", async () => {
+		await emailTripDAL({
+			tripId: 1,
+			recipients: 'a@x.com',
+			defectPhotos: 'none',
+		})
+		expect(mocks.loadTripPhotos).not.toHaveBeenCalled()
+		expect(mocks.sendTripEmail.mock.calls[0][6]).toEqual([])
+	})
+
+	it('go in both without a space to read the setting from', async () => {
+		mocks.getSpace.mockReturnValue(null)
+		await emailTripDAL({ tripId: 1, recipients: 'a@x.com' })
+		expect(mocks.sendTripEmail.mock.calls[0][7]).toBe('both')
+		expect(mocks.getEmailSettingsDb).not.toHaveBeenCalled()
+	})
+
+	it('refuses an unknown choice', async () => {
+		const result = await emailTripDAL({
+			tripId: 1,
+			recipients: 'a@x.com',
+			// biome-ignore lint/suspicious/noExplicitAny: a bad value from a client
+			defectPhotos: 'sideways' as any,
+		})
+		expect(result.isErr()).toBe(true)
+		expect(mocks.sendTripEmail).not.toHaveBeenCalled()
+	})
+
+	it('are saved as a setting', async () => {
+		await saveEmailSettingsDAL({
+			recipients: 'a@x.com',
+			autoSend: true,
+			defectPhotos: 'none',
+		})
+		expect(mocks.saveEmailSettingsDb).toHaveBeenCalledWith(
+			'pat@x.com',
+			expect.objectContaining({ defectPhotos: 'none' }),
+		)
 	})
 })
