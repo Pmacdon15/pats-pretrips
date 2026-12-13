@@ -11,7 +11,7 @@ Linear, no Sentry alert, and it works on Sentry's free plan.
 
 | File | What it does |
 | --- | --- |
-| `.github/workflows/sentry-poll.yml`, `scripts/sentry-poll.ts` | Every 10 minutes: opens an issue for each new production error in Sentry (last 24 hours, up to 5 a run) and starts Claude on it. Skips errors that already have an issue. |
+| `.github/workflows/sentry-poll.yml`, `scripts/sentry-poll.ts` | Every 10 minutes: opens an issue for each new production error in Sentry (last 24 hours, up to 5 a run) and starts Claude on it. Skips errors that already have an issue. Then cleans up: resolves any still-unresolved Sentry issue whose GitHub issue is closed (needs `SENTRY_WRITE_TOKEN`; skips regressions seen after the close). |
 | `.github/workflows/claude.yml` | The GitHub Action. Starts when an issue gets the `claude` label, or when you comment `@claude` on an issue or PR. |
 | `src/instrumentation.ts`, `src/instrumentation-client.ts`, `src/app/global-error.tsx`, `src/lib/sentry.ts` | Sends errors to Sentry, from the server and the browser. Errors only, no personal data. |
 | `next.config.ts` | Uploads source maps to Sentry during the Vercel build, so stack traces show real code. |
