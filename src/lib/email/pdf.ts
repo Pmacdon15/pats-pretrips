@@ -30,6 +30,12 @@ const LINE = rgb(0.89, 0.91, 0.94)
 export type PdfDriver = { name: string; email: string }
 /** A repair on the trip, with its signature (a PNG) when it has one. */
 export type PdfRepair = Repair & { signature?: Uint8Array | null }
+/** A defect photo (a JPEG) and the defect it shows, if one was picked. */
+export type PdfPhoto = { id: number; defect: string | null; bytes: Uint8Array }
+
+/** A photo's caption in the PDF and the email. */
+export const photoCaption = (photo: Pick<PdfPhoto, 'defect'>, n: number) =>
+	`Photo ${n}${photo.defect ? ` - ${photo.defect}` : ''}`
 
 /** The standard PDF fonts only know Latin-1: anything else becomes "?". */
 export function pdfSafe(value: string) {
@@ -107,6 +113,8 @@ export async function buildTripPdf(
 	repairs: PdfRepair[] = [],
 	/** The driver's signature on the trip (a PNG), when it was signed. */
 	driverSignature: Uint8Array | null = null,
+	/** Defect photos to show, after the remarks. */
+	photos: PdfPhoto[] = [],
 ): Promise<Uint8Array> {
 	const doc = await PDFDocument.create()
 	doc.setTitle(`Pre-trip inspection ${trip.tripid}`)
@@ -303,6 +311,63 @@ export async function buildTripPdf(
 	heading('Remarks')
 	write(trip.remarks || '-')
 	rule()
+
+	// Defect photos, two to a row
+	const images: {
+		photo: PdfPhoto
+		image: Awaited<ReturnType<typeof doc.embedJpg>>
+	}[] = []
+	for (const photo of photos) {
+		try {
+			// A plain copy: pdf-lib checks the type of what it's given, and a
+			// Buffer from another realm (sharp, a test runner) can fail that.
+			const bytes = Uint8Array.from(photo.bytes)
+			images.push({ photo, image: await doc.embedJpg(bytes) })
+		} catch {
+			// A photo that can't be read is left out of the PDF.
+		}
+	}
+	if (images.length) {
+		heading('Defect photos')
+		const gap = 16
+		const cellWidth = (WIDTH - gap) / 2
+		const cellHeight = 190
+		for (let i = 0; i < images.length; i += 2) {
+			const row = images.slice(i, i + 2)
+			const scaled = row.map(({ image }) =>
+				image.scaleToFit(cellWidth, cellHeight),
+			)
+			const imageHeight = Math.max(...scaled.map((s) => s.height))
+			room(imageHeight + 24)
+			row.forEach(({ photo, image }, col) => {
+				const size = scaled[col]
+				const x = MARGIN + col * (cellWidth + gap)
+				page.drawImage(image, {
+					x,
+					y: y - size.height,
+					width: size.width,
+					height: size.height,
+				})
+				page.drawText(
+					wrapText(
+						photoCaption(photo, i + col + 1),
+						regular,
+						8,
+						cellWidth,
+					)[0],
+					{
+						x,
+						y: y - imageHeight - 12,
+						size: 8,
+						font: regular,
+						color: MUTED,
+					},
+				)
+			})
+			y -= imageHeight + 24
+		}
+		rule()
+	}
 
 	heading('Driver signature')
 	const signed =

@@ -5,6 +5,12 @@ import { startTransition, useEffect, useRef, useState } from 'react'
 import type { z } from 'zod'
 import { DefectPicker } from '@/components/add-defect/defect-picker'
 import { CarrierPicker } from '@/components/carriers/carrier-picker'
+import {
+	appendPhotos,
+	type PendingPhoto,
+	PhotoPicker,
+	releasePhotos,
+} from '@/components/photos/photo-picker'
 import { DriverSignatureField } from '@/components/signature/driver-signature-field'
 import {
 	SaveTrailersHint,
@@ -13,6 +19,7 @@ import {
 import { VehiclePicker } from '@/components/vehicles/vehicle-picker'
 import { useGetAddress, useGetLocation } from '@/lib/hooks/hooks'
 import { useAddTrip } from '@/lib/mutations/mutations'
+import { MAX_PHOTOS_PER_TRIP } from '@/lib/photos/places'
 import {
 	ADDRESS_MAX,
 	CARRIER_MAX,
@@ -21,6 +28,7 @@ import {
 	REMARKS_MAX,
 } from '@/lib/trip-limits'
 import type { Trip, TripsAction } from '@/lib/types/types'
+import { parseDefects } from '@/lib/utils-defects'
 import { schemaAddTripForm } from '@/lib/ZOD/schemas'
 import { Button } from '../ui/button'
 import { ControlledTextArea } from './controlled-text-area'
@@ -51,6 +59,8 @@ export default function AddTripForm({
 	// a picker would still show the last vehicle over cleared fields.
 	const [saves, setSaves] = useState(0)
 	const formRef = useRef<HTMLFormElement>(null)
+	// Defect photos, uploaded with the pre-trip when it's saved.
+	const [photos, setPhotos] = useState<PendingPhoto[]>([])
 
 	const form = useForm({
 		defaultValues: {
@@ -124,10 +134,17 @@ export default function AddTripForm({
 
 		// Keep the transition open until the save finishes so the optimistic
 		// row stays visible. Errors are already reported by the mutation's toast.
+		const photoForm = photos.length
+			? appendPhotos(new FormData(), photos)
+			: undefined
 		startTransition(async () => {
 			setOptimisticCurrentTrips({ type: 'ADD', payload: newTrip })
-			await mutateAsync({ data: formData }).catch(() => {})
+			await mutateAsync({ data: formData, photos: photoForm }).catch(
+				() => {},
+			)
 		})
+		releasePhotos(photos)
+		setPhotos([])
 		form.reset()
 		setSaves((n) => n + 1)
 		if (formattedAddress) {
@@ -339,6 +356,23 @@ export default function AddTripForm({
 				/>
 			</FormSection>
 
+			<FormSection title="Defect photos (optional)">
+				<p className="-mt-2 text-muted-foreground text-xs">
+					Take a picture of anything you found. Only you can see them;
+					they can go in the PDF and the email.
+				</p>
+				<form.Subscribe selector={(state) => state.values.defects}>
+					{(defects) => (
+						<PhotoPicker
+							defects={parseDefects(defects)}
+							max={MAX_PHOTOS_PER_TRIP}
+							onChange={setPhotos}
+							value={photos}
+						/>
+					)}
+				</form.Subscribe>
+			</FormSection>
+
 			<FormSection title="Sign">
 				<form.Field name="signature">
 					{(field) => (
@@ -389,6 +423,8 @@ export default function AddTripForm({
 					className="h-11"
 					onClick={() => {
 						form.reset()
+						releasePhotos(photos)
+						setPhotos([])
 						setSaves((n) => n + 1)
 						if (formattedAddress) {
 							form.setFieldValue(

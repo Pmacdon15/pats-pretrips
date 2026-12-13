@@ -20,6 +20,9 @@ const server = (name?: string) =>
 		server: { getClientVersion: () => (name ? { name } : undefined) },
 	}) as unknown as McpServer
 
+const textAt = (result: { content: unknown[] }, i = 0) =>
+	(result.content[i] as { text: string }).text
+
 const auth = (extra: Record<string, unknown>) => ({
 	token: 't',
 	clientId: 'c',
@@ -57,7 +60,7 @@ describe('rate limits on tool calls', () => {
 		})
 		expect(tool).not.toHaveBeenCalled()
 		expect(result.isError).toBe(true)
-		expect(result.content[0].text).toBe(
+		expect(textAt(result)).toBe(
 			'Too many requests in a short time. Please wait about 5 minutes and try again.',
 		)
 		expect(result.structuredContent).toEqual({ retry_after_seconds: 300 })
@@ -110,7 +113,7 @@ describe('run', () => {
 	it('asks the client to sign in again without a caller', async () => {
 		const result = await run(server(), undefined, vi.fn())
 		expect(result.isError).toBe(true)
-		expect(result.content[0].text).toContain('Not signed in')
+		expect(textAt(result)).toContain('Not signed in')
 	})
 
 	it('clears the trip caches after a write, but not after an error', async () => {
@@ -160,17 +163,38 @@ describe('run', () => {
 			})
 			throw new Error('unreachable')
 		})
-		expect(invalid.content[0].text).toBe(
+		expect(textAt(invalid)).toBe(
 			'Invalid input: a: Invalid input: expected number, received undefined; b.c: Invalid input: expected string, received undefined',
 		)
 		const rootIssue = await run(server(), signedIn, () => {
 			z.number().parse('x')
 			throw new Error('unreachable')
 		})
-		expect(rootIssue.content[0].text).toContain('input: ')
+		expect(textAt(rootIssue)).toContain('input: ')
 		const crashed = await run(server(), signedIn, () => {
 			throw new Error('db down')
 		})
-		expect(crashed.content[0].text).toContain('Something went wrong')
+		expect(textAt(crashed)).toContain('Something went wrong')
+	})
+})
+
+describe('images', () => {
+	it('adds the images after the summary and data, keeping them out of structuredContent', async () => {
+		const result = await run(
+			server(),
+			auth({ email: 'pat@x.com' }),
+			() => ({
+				summary: 'ok',
+				data: { n: 1 },
+				images: [{ data: 'AAAA', mimeType: 'image/jpeg' }],
+			}),
+			{ readOnly: true },
+		)
+		expect(result.content).toEqual([
+			{ type: 'text', text: 'ok' },
+			{ type: 'text', text: JSON.stringify({ n: 1 }, null, 2) },
+			{ type: 'image', data: 'AAAA', mimeType: 'image/jpeg' },
+		])
+		expect(result.structuredContent).toEqual({ n: 1 })
 	})
 })

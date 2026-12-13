@@ -22,7 +22,12 @@ const access = (over: Partial<EmailAccess> = {}): EmailAccess => ({
 	allowed: true,
 	space: 'personal',
 	canEdit: true,
-	settings: { recipients: ['a@x.com'], autoSend: false, timeZone: null },
+	settings: {
+		recipients: ['a@x.com'],
+		autoSend: false,
+		timeZone: null,
+		defectPhotos: 'both' as const,
+	},
 	driverEmail: 'pat@x.com',
 	...over,
 })
@@ -53,6 +58,49 @@ describe('browserTimeZone', () => {
 })
 
 describe('EmailTrip', () => {
+	it('lets the driver choose where this trip’s photos go', async () => {
+		mocks.emailTrip.mockResolvedValue({ value: { sentTo: ['a@x.com'] } })
+		await renderAsync(
+			<EmailTrip
+				accessPromise={Promise.resolve(access())}
+				photoCount={2}
+				tripId={7}
+			/>,
+		)
+		expect(
+			screen.getByText('This pre-trip has 2 photos.'),
+		).toBeInTheDocument()
+		fireEvent.change(screen.getByLabelText('Defect photos'), {
+			target: { value: 'pdf' },
+		})
+		await act(async () => {
+			fireEvent.click(screen.getByRole('button', { name: 'Email PDF' }))
+		})
+		expect(mocks.emailTrip).toHaveBeenCalledWith(
+			expect.objectContaining({ defectPhotos: 'pdf' }),
+		)
+	})
+
+	it('counts a single photo', async () => {
+		await renderAsync(
+			<EmailTrip
+				accessPromise={Promise.resolve(access())}
+				photoCount={1}
+				tripId={7}
+			/>,
+		)
+		expect(
+			screen.getByText('This pre-trip has 1 photo.'),
+		).toBeInTheDocument()
+	})
+
+	it('has no photo choice for a trip without photos', async () => {
+		await renderAsync(
+			<EmailTrip accessPromise={Promise.resolve(access())} tripId={7} />,
+		)
+		expect(screen.queryByLabelText('Defect photos')).not.toBeInTheDocument()
+	})
+
 	const show = (value = access()) =>
 		renderAsync(
 			<EmailTrip accessPromise={Promise.resolve(value)} tripId={7} />,
@@ -199,9 +247,26 @@ describe('EmailSettingsForm', () => {
 			recipients: 'A@x.com b@x.com',
 			autoSend: true,
 			timeZone: 'America/Edmonton',
+			defectPhotos: 'both',
 		})
 		expect(input).toHaveValue('a@x.com, b@x.com')
 		expect(mocks.toast.success).toHaveBeenCalledWith('Email settings saved')
+	})
+
+	it('saves where defect photos go', async () => {
+		mocks.saveEmailSettings.mockResolvedValue({
+			value: { recipients: ['a@x.com'], autoSend: false },
+		})
+		await show()
+		fireEvent.change(screen.getByLabelText('Defect photos in emails'), {
+			target: { value: 'none' },
+		})
+		await act(async () => {
+			fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+		})
+		expect(mocks.saveEmailSettings).toHaveBeenCalledWith(
+			expect.objectContaining({ defectPhotos: 'none' }),
+		)
 	})
 
 	it("shows an organization's settings read-only to a member who isn't an admin", async () => {
@@ -213,6 +278,7 @@ describe('EmailSettingsForm', () => {
 					recipients: ['dispatch@x.com', 'safety@x.com'],
 					autoSend: true,
 					timeZone: null,
+					defectPhotos: 'both' as const,
 				},
 			}),
 		)
@@ -232,7 +298,12 @@ describe('EmailSettingsForm', () => {
 			access({
 				space: 'org',
 				canEdit: false,
-				settings: { recipients: [], autoSend: false, timeZone: null },
+				settings: {
+					recipients: [],
+					autoSend: false,
+					timeZone: null,
+					defectPhotos: 'both' as const,
+				},
 			}),
 		)
 		expect(screen.getByText('nobody yet')).toBeInTheDocument()
@@ -307,6 +378,7 @@ describe('EmailSettingsForm', () => {
 			recipients: '',
 			autoSend: false,
 			timeZone: 'America/Edmonton',
+			defectPhotos: 'both',
 		})
 	})
 

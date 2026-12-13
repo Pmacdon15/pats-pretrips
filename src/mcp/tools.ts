@@ -37,6 +37,7 @@ import {
 } from '@/lib/trip-limits'
 import type { Trip } from '@/lib/types/types'
 import { defects as DEFECT_CATEGORIES, parseDefects } from '@/lib/utils-defects'
+import { tripPhotos } from './photo-tools'
 import { tripDefectStatus } from './repair-tools'
 import {
 	isToolResult,
@@ -85,6 +86,8 @@ export type ToolResult = {
 	 * run() clears their cached lists too. Never sent to the client.
 	 */
 	orgId?: string
+	/** Images the assistant should see (get_defect_photos), after the data. */
+	images?: { data: string; mimeType: string }[]
 }
 
 const text = (max: number) => z.string().trim().min(1).max(max)
@@ -1008,10 +1011,17 @@ export async function getTrip(
 			isError: true,
 		}
 	}
-	const defectStatus = await tripDefectStatus(caller, trip)
+	const [defectStatus, photos] = await Promise.all([
+		tripDefectStatus(caller, trip),
+		tripPhotos(caller, trip),
+	])
 	const open = defectStatus.filter((d) => d.status === 'open').length
 	return {
-		summary: `Trip ${trip.tripid}: ${trip.make} ${trip.model} at ${trip.odometer} km on ${new Date(trip.date).toISOString().slice(0, 10)}.${defectStatus.length ? ` ${open} of ${defectStatus.length} defects open.` : ''}`,
-		data: { trip: tripView(trip), defect_status: defectStatus },
+		summary: `Trip ${trip.tripid}: ${trip.make} ${trip.model} at ${trip.odometer} km on ${new Date(trip.date).toISOString().slice(0, 10)}.${defectStatus.length ? ` ${open} of ${defectStatus.length} defects open.` : ''}${photos.length ? ` ${photos.length} defect photo${photos.length === 1 ? '' : 's'}; get_defect_photos shows them.` : ''}`,
+		data: {
+			trip: tripView(trip),
+			defect_status: defectStatus,
+			photos,
+		},
 	}
 }

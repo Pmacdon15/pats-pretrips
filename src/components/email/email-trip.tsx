@@ -8,6 +8,7 @@ import { emailTrip } from '@/lib/actions/email'
 import type { EmailAccess } from '@/lib/DAL/email'
 import { tripRecipientsSchema } from '@/lib/email/recipients'
 import { EmailLocked } from './email-locked'
+import { PhotoPlaceSelect } from './photo-place-select'
 import { browserTimeZone } from './time-zone'
 
 /**
@@ -17,15 +18,21 @@ import { browserTimeZone } from './time-zone'
 export function EmailTrip({
 	tripId,
 	accessPromise,
+	photoCount = 0,
 }: {
 	tripId: number
 	accessPromise: Promise<EmailAccess>
+	/** How many defect photos the trip has; the photo choice shows with any. */
+	photoCount?: number
 }) {
 	const access = use(accessPromise)
 	const [recipients, setRecipients] = useState(
 		access.settings.recipients.join(', '),
 	)
 	const [copyToMe, setCopyToMe] = useState(false)
+	const [defectPhotos, setDefectPhotos] = useState(
+		access.settings.defectPhotos,
+	)
 	const [pending, startTransition] = useTransition()
 	const copyId = useId()
 
@@ -51,6 +58,7 @@ export function EmailTrip({
 				recipients,
 				copyToMe,
 				timeZone: browserTimeZone(),
+				...(photoCount > 0 ? { defectPhotos } : {}),
 			})
 			if ('errorMessage' in res) {
 				toast.error('Could not email this pre-trip', {
@@ -101,6 +109,13 @@ export function EmailTrip({
 					</span>
 				</span>
 			</label>
+			{photoCount > 0 && (
+				<PhotoPlaceSelect
+					hint={`This pre-trip has ${photoCount} photo${photoCount === 1 ? '' : 's'}.`}
+					onChange={setDefectPhotos}
+					value={defectPhotos}
+				/>
+			)}
 		</form>
 	)
 }

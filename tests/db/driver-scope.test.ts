@@ -58,6 +58,12 @@ import {
  */
 const TABLES: Tables = {
 	pttrips: { kind: 'driver', owner: 'driveremail', key: 'tripid' },
+	pt_defect_photos: {
+		kind: 'driver',
+		owner: 'driver_email',
+		key: 'id',
+		refs: { trip_id: 'pttrips' },
+	},
 	pt_defect_repairs: {
 		kind: 'driver',
 		owner: 'driver_email',

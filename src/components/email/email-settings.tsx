@@ -8,6 +8,8 @@ import { Label } from '@/components/ui/label'
 import { saveEmailSettings } from '@/lib/actions/email'
 import type { EmailAccess } from '@/lib/DAL/email'
 import { recipientsSchema } from '@/lib/email/recipients'
+import { PHOTO_PLACE_LABELS } from '@/lib/photos/places'
+import { PhotoPlaceSelect } from './photo-place-select'
 import { browserTimeZone } from './time-zone'
 
 /** Who pre-trips go to, and whether each new one is sent automatically. */
@@ -24,6 +26,9 @@ export function EmailSettingsForm({
 		access.settings.recipients.join(', '),
 	)
 	const [autoSend, setAutoSend] = useState(access.settings.autoSend)
+	const [defectPhotos, setDefectPhotos] = useState(
+		access.settings.defectPhotos,
+	)
 	const [pending, startTransition] = useTransition()
 	const recipientsId = useId()
 	const autoSendId = useId()
@@ -51,6 +56,7 @@ export function EmailSettingsForm({
 				recipients,
 				autoSend,
 				timeZone: browserTimeZone(),
+				defectPhotos,
 			})
 			if ('errorMessage' in res) {
 				toast.error('Could not save', { description: res.errorMessage })
@@ -109,6 +115,12 @@ export function EmailSettingsForm({
 					</span>
 				</span>
 			</label>
+			<PhotoPlaceSelect
+				hint="Where photos of defects go when a pre-trip is emailed. You can change it for each email from the trip's page."
+				label="Defect photos in emails"
+				onChange={setDefectPhotos}
+				value={defectPhotos}
+			/>
 			<Button className="self-start" disabled={pending} type="submit">
 				<Save /> {pending ? 'Saving…' : 'Save'}
 			</Button>
@@ -137,6 +149,10 @@ function OrgSettings({ access }: { access: EmailAccess }) {
 					Each new pre-trip is emailed automatically:{' '}
 				</span>
 				{autoSend ? 'yes' : 'no'}
+			</p>
+			<p>
+				<span className="font-medium">Defect photos: </span>
+				{PHOTO_PLACE_LABELS[access.settings.defectPhotos].toLowerCase()}
 			</p>
 		</div>
 	)

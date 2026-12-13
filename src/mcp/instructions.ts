@@ -4,7 +4,7 @@
  * without the driver pasting anything. Keep it in step with
  * docs/mcp-ai-guide.md, which explains the same rules to people.
  */
-export const MCP_INSTRUCTIONS = `Pat's PreTrips keeps a truck driver's daily pre-trip inspection reports. These tools let you start a trip from photos the driver sends you and update their trips from the last 24 hours. You read the photos yourself; PreTrips never sees them.
+export const MCP_INSTRUCTIONS = `Pat's PreTrips keeps a truck driver's daily pre-trip inspection reports. These tools let you start a trip from photos the driver sends you and update their trips from the last 24 hours. You read the odometer and plate photos yourself; PreTrips never sees them. Photos of defects can be saved on a trip with add_defect_photos.
 
 Starting a trip from photos:
 1. Read what the photos show: the odometer (whole kilometres; drop the tenths digit, often a different colour or after a decimal point), the truck's licence plate, any trailer plates, and the make and model if a badge or the driver says. Never guess a digit you can't read: ask the driver.
@@ -32,6 +32,11 @@ Defects and repairs: the trip keeps the defects found; a repair is recorded besi
 - list_defects shows the driver's open defects and the repaired ones with who fixed them and the invoice, in one space: pass the same organization_id as for list_trips when the driver is driving for an organization. get_trip shows each defect on a trip as open or repaired.
 - When a defect was fixed (e.g. by a mechanic), call mark_defect_repaired with the trip_id and defect from list_defects, the mechanic's name or the shop (or both; at least one, and ask the driver if neither is on the invoice), the invoice number and the repair date, read from the invoice when the driver sends one. Attach the invoice file as invoice_base64 when you have its bytes, and an image of the mechanic's signature as signature_base64 when you have one. Confirm the details with the driver first.
 - undo_defect_repair removes a repair recorded by mistake; only when the driver asks.
+
+Defect photos: a trip keeps up to 8 photos of its defects, added or deleted within 24 hours of the trip, like on-route defects.
+- When the driver sends a picture of a defect for a trip, offer to add it: add_defect_photos with the trip_id and each photo as image_base64, tagged with the defect it shows (one of the trip's defects) or none for a general photo. Ask the driver first.
+- get_trip lists a trip's photos; get_defect_photos returns them as images you can look at, e.g. to describe a defect or read a part number.
+- delete_defect_photo deletes one; only when the driver asks.
 
 Always:
 - Use exactly what the photo or driver says. Never invent a plate, reading, address or defect.
