@@ -11,7 +11,7 @@ Linear, no Sentry alert, and it works on Sentry's free plan.
 
 | File | What it does |
 | --- | --- |
-| `.github/workflows/sentry-poll.yml`, `scripts/sentry-poll.ts` | Every hour, and 5 minutes after each Production deploy: opens an issue for each new production error in Sentry (last 24 hours, up to 5 a run) and starts Claude on it. Skips errors that already have an issue. Then cleans up: resolves any still-unresolved Sentry issue whose GitHub issue is closed (needs `SENTRY_WRITE_TOKEN`; skips regressions seen after the close). |
+| `.github/workflows/sentry-poll.yml`, `scripts/sentry-poll.ts` | Every hour (backup runs at :22, :37 and :52 retry if GitHub drops one), and 5 minutes after each Production deploy: opens an issue for each new production error in Sentry (last 24 hours, up to 5 a run) and starts Claude on it. Skips errors that already have an issue. Then cleans up: resolves any still-unresolved Sentry issue whose GitHub issue is closed (needs `SENTRY_WRITE_TOKEN`; skips regressions seen after the close). |
 | `.github/workflows/claude.yml` | The GitHub Action. Starts when an issue gets the `claude` label, or when you comment `@claude` on an issue or PR. |
 | `src/instrumentation.ts`, `src/instrumentation-client.ts`, `src/app/global-error.tsx`, `src/lib/sentry.ts` | Sends errors to Sentry, from the server and the browser. Errors only, no personal data. |
 | `next.config.ts` | Uploads source maps to Sentry during the Vercel build, so stack traces show real code. |
@@ -211,7 +211,8 @@ issue. Without the secret it prints that Sentry is not updated.
 
 ✅ **Nothing to set up** once `SENTRY_READ_TOKEN` (5.7) is saved and this is
 merged. `sentry-poll.yml` runs every hour, and 5 minutes after each Production deploy
-(Preview deploys are skipped; GitHub can run the hourly one a few minutes late).
+(Preview deploys are skipped; GitHub can run the hourly one a few minutes late, and backup runs at
+:22, :37 and :52 retry if it drops one).
 
 - **Run it now:** **Actions** → **Sentry poll** → **Run workflow**.
 - **Pause it:** **Actions** → **Sentry poll** → **⋯** → **Disable workflow**.
