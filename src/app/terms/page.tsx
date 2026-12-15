@@ -1,12 +1,12 @@
-import type { Metadata } from 'next'
 import { Disclaimer } from '@/components/disclaimer/disclaimer'
+import { publicPageMetadata } from '@/lib/metadata'
 
-export const metadata: Metadata = {
-	title: 'Terms of Service',
+export const metadata = publicPageMetadata({
+	path: '/terms',
+	title: 'Terms of Service for the Pre-Trip App',
 	description:
-		"The terms for using Pat's PreTrips, the pre-trip inspection and daily vehicle inspection report app.",
-	alternates: { canonical: '/termsOfService' },
-}
+		"The terms for using Pat's PreTrips, the pre-trip inspection and daily vehicle inspection report (DVIR) app for truck drivers, including data and service risks.",
+})
 
 export default function Page() {
 	return (

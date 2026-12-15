@@ -1,12 +1,12 @@
-import type { Metadata } from 'next'
 import { Disclaimer } from '@/components/disclaimer/disclaimer'
+import { publicPageMetadata } from '@/lib/metadata'
 
-export const metadata: Metadata = {
-	title: 'Privacy policy',
+export const metadata = publicPageMetadata({
+	path: '/privacy',
+	title: 'Privacy Policy: How We Handle Your Data',
 	description:
-		"How Pat's PreTrips handles your data: we only store your email to tie your pre-trip inspections to you, and never share or sell it.",
-	alternates: { canonical: '/privacy' },
-}
+		"How Pat's PreTrips handles your data: we only store your email to tie your pre-trip inspections to you, and we never share it, sell it or use it for marketing.",
+})
 
 export default function Page() {
 	return (

@@ -8,8 +8,9 @@ import {
 	CardTitle,
 } from '@/components/ui/card'
 import { VehicleList } from '@/components/vehicles/vehicle-list'
+import { privatePageMetadata } from '@/lib/metadata'
 
-export const metadata = { title: 'Vehicles' }
+export const metadata = privatePageMetadata('Vehicles')
 
 export default function Page() {
 	return (

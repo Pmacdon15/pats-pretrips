@@ -15,10 +15,7 @@ export default function Footer() {
 					<Link className="hover:text-foreground" href="/privacy">
 						Privacy
 					</Link>
-					<Link
-						className="hover:text-foreground"
-						href="/termsOfService"
-					>
+					<Link className="hover:text-foreground" href="/terms">
 						Terms
 					</Link>
 					<a

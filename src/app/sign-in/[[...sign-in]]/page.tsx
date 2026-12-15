@@ -1,14 +1,16 @@
 import { SignIn } from '@clerk/nextjs'
-import type { Metadata } from 'next'
 import AuthShell from '@/components/auth/auth-shell'
 import { authPageAppearance } from '@/lib/clerk-appearance'
+import { publicPageMetadata } from '@/lib/metadata'
 
-export const metadata: Metadata = {
-	title: 'Sign in',
+// A thin auth page: kept out of the index, but its links are still followed.
+export const metadata = publicPageMetadata({
+	path: '/sign-in',
+	title: 'Sign In to Your Pre-Trip Inspection Log',
 	description:
-		"Sign in to Pat's PreTrips to log today's pre-trip inspection and see your trip history.",
-	alternates: { canonical: '/sign-in' },
-}
+		"Sign in to Pat's PreTrips to log today's pre-trip inspection, add on-route defects and pull up your full history of daily vehicle inspection reports.",
+	robots: { index: false, follow: true },
+})
 
 /** Prerenders /sign-in itself; Clerk's own sub-paths render on demand. */
 export function generateStaticParams() {

@@ -120,7 +120,7 @@ export default function Home() {
 						By signing up you agree to our{' '}
 						<Link
 							className="underline hover:text-white"
-							href="/termsOfService"
+							href="/terms"
 						>
 							Terms of Service
 						</Link>{' '}

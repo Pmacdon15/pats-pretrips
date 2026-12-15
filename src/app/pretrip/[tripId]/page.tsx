@@ -6,8 +6,9 @@ import { getEmailAccessDAL } from '@/lib/DAL/email'
 import { fetchTripPhotos } from '@/lib/DAL/photos'
 import { fetchTripRepairs } from '@/lib/DAL/repairs'
 import { fetchTrip } from '@/lib/DAL/trips'
+import { privatePageMetadata } from '@/lib/metadata'
 
-export const metadata = { title: 'Pre-trip' }
+export const metadata = privatePageMetadata('Pre-trip details')
 
 export default function Page(props: PageProps<'/pretrip/[tripId]'>) {
 	const tripPromise = props.params.then((params) =>

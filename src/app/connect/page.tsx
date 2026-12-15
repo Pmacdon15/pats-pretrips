@@ -1,6 +1,7 @@
 import { ConnectAi } from '@/components/connect/connect-ai'
+import { privatePageMetadata } from '@/lib/metadata'
 
-export const metadata = { title: 'Connect your AI' }
+export const metadata = privatePageMetadata('Connect your AI')
 
 /** Static: how to connect an AI app. Nothing on this page loads data. */
 export default function Page() {
