@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
 	cacheComponents: true,
 	partialPrefetching: true,
 	reactCompiler: true,
+	images: {
+		// AVIF is about 20% smaller than WebP for the hero photo, the page's
+		// LCP element; browsers without AVIF still get WebP.
+		formats: ['image/avif', 'image/webp'],
+	},
 	experimental: {
 		// Repair invoices are uploaded through a server action. Photos are
 		// shrunk in the browser first; this leaves room for a PDF.
@@ -23,6 +28,13 @@ const nextConfig: NextConfig = {
 			{
 				source: '/termsOfService',
 				destination: '/terms',
+				permanent: true,
+			},
+			// An older build published /sitemap-0.xml, and Search Console still
+			// reads it; send it to the sitemap Next serves now.
+			{
+				source: '/sitemap-0.xml',
+				destination: '/sitemap.xml',
 				permanent: true,
 			},
 		]

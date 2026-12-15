@@ -97,8 +97,10 @@ export default function Home() {
 				<Image
 					alt=""
 					className="-z-10 object-cover"
+					fetchPriority="high"
 					fill
-					priority
+					preload
+					sizes="100vw"
 					src="/images/modern_truck_fleet.png"
 				/>
 				<div className="absolute inset-0 -z-10 bg-gradient-to-b from-slate-950/80 via-slate-950/70 to-slate-950/90" />

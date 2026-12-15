@@ -29,7 +29,7 @@ export default function AuthShell({
 					alt=""
 					className="-z-10 object-cover"
 					fill
-					priority
+					preload
 					sizes="(min-width: 1024px) 480px, 0px"
 					src="/images/modern_truck_fleet.png"
 				/>
