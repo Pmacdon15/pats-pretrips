@@ -180,6 +180,7 @@ describe('listTripsWithDefectsDb', () => {
 				make: 'Volvo',
 				model: 'VNL',
 				defects: null,
+				remarks: 'Engine light',
 			},
 		])
 		expect(await listTripsWithDefectsDb('pat@x.com')).toEqual([
@@ -190,6 +191,7 @@ describe('listTripsWithDefectsDb', () => {
 				make: 'Volvo',
 				model: 'VNL',
 				defects: '',
+				remarks: 'Engine light',
 			},
 		])
 		expect(sql.queries()[0].text).toContain("COALESCE(defects, '') <> ''")
@@ -199,6 +201,24 @@ describe('listTripsWithDefectsDb', () => {
 		expect(sql.queries()[0].values).toEqual(['pat@x.com', null, 300])
 		await listTripsWithDefectsDb('pat@x.com', 'org_1', 5)
 		expect(sql.queries()[1].values).toEqual(['pat@x.com', 'org_1', 5])
+	})
+})
+
+describe('listTripsWithDefectsDb remarks', () => {
+	it('reads blank remarks as none', async () => {
+		sql.respond(() => [
+			{
+				tripid: '3',
+				date: '2026-01-02T03:04:00Z',
+				truckplate: 'TRK1',
+				make: 'Volvo',
+				model: 'VNL',
+				defects: 'Horn',
+				remarks: '',
+			},
+		])
+		const [trip] = await listTripsWithDefectsDb('pat@x.com')
+		expect(trip.remarks).toBeNull()
 	})
 })
 

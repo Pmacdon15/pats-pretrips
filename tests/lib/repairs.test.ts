@@ -30,7 +30,12 @@ import { recordRepair, today, undoRepair } from '@/lib/repairs/repairs'
 import {
 	buildDefectRecord,
 	defectStatuses,
+	groupOpenDefects,
+	mergeNotes,
+	type OpenDefect,
 	repairedBy,
+	similarNotes,
+	splitRemarks,
 } from '@/lib/repairs/status'
 
 const details = {
@@ -375,6 +380,7 @@ describe('buildDefectRecord', () => {
 				make: 'Volvo',
 				model: 'VNL',
 				defects: 'Horn, Tires',
+				remarks: 'Horn is quiet',
 			},
 			{
 				tripid: 1,
@@ -383,6 +389,7 @@ describe('buildDefectRecord', () => {
 				make: 'Volvo',
 				model: 'VNL',
 				defects: 'Cab',
+				remarks: null,
 			},
 		]
 		const repaired = [
@@ -407,7 +414,106 @@ describe('buildDefectRecord', () => {
 			make: 'Volvo',
 			model: 'VNL',
 			defect: 'Cab',
+			remarks: null,
 		})
+	})
+})
+
+const open = (over: Partial<OpenDefect>): OpenDefect => ({
+	trip_id: 1,
+	trip_date: '2026-01-01T00:00:00.000Z',
+	truck_plate: 'CLC-2872',
+	make: 'Ford',
+	model: 'F-150',
+	defect: 'General',
+	remarks: null,
+	...over,
+})
+
+describe('similarNotes', () => {
+	it('matches notes that say much the same thing', () => {
+		expect(similarNotes('Check engine light', 'engine light on')).toBe(true)
+		expect(
+			similarNotes('Check engine light is on', 'Check engine light'),
+		).toBe(true)
+		expect(similarNotes('Engine light', 'Low tire pressure')).toBe(false)
+		expect(similarNotes('', 'Engine light')).toBe(false)
+	})
+})
+
+describe('splitRemarks', () => {
+	it('splits remarks into notes and drops "no defects"', () => {
+		expect(
+			splitRemarks('Engine light on. Wiper torn\nNo defects found'),
+		).toEqual(['Engine light on', 'Wiper torn'])
+		expect(splitRemarks(null)).toEqual([])
+		expect(splitRemarks('No defects found.')).toEqual([])
+	})
+})
+
+describe('mergeNotes', () => {
+	it('merges similar notes, keeps the fuller wording and counts them', () => {
+		expect(
+			mergeNotes([
+				'engine light',
+				'Check engine light on',
+				'Wiper torn',
+				'Engine light',
+			]),
+		).toEqual([
+			{ text: 'Check engine light on', count: 3 },
+			{ text: 'Wiper torn', count: 1 },
+		])
+	})
+})
+
+describe('groupOpenDefects', () => {
+	it('groups defects by truck and merges each defect across trips', () => {
+		const groups = groupOpenDefects([
+			open({ trip_id: 1, remarks: 'Engine light' }),
+			open({
+				trip_id: 3,
+				trip_date: '2026-01-03T00:00:00.000Z',
+				remarks: 'Check engine light on',
+			}),
+			open({
+				trip_id: 3,
+				trip_date: '2026-01-03T00:00:00.000Z',
+				defect: 'Tires',
+				remarks: 'Check engine light on',
+			}),
+			open({
+				trip_id: 2,
+				trip_date: '2026-01-02T00:00:00.000Z',
+				truck_plate: 'BVD 14',
+				make: 'Dodge',
+				model: 'Ram 5500',
+			}),
+			open({ trip_id: 4, truck_plate: 'clc-2872', defect: 'general' }),
+		])
+		expect(groups.map((g) => g.truck_plate)).toEqual(['CLC-2872', 'BVD 14'])
+		const [ford] = groups
+		expect(ford.trips.map((t) => [t.trip_id, t.defects])).toEqual([
+			[3, ['General', 'Tires']],
+			[1, ['General']],
+			[4, ['general']],
+		])
+		expect(ford.defects.map((d) => [d.defect, d.trips.length])).toEqual([
+			['General', 3],
+			['Tires', 1],
+		])
+		expect(ford.defects[0].notes).toEqual([
+			{ text: 'Check engine light on', count: 2 },
+		])
+	})
+
+	it('groups trucks with no plate by make and model', () => {
+		const groups = groupOpenDefects([
+			open({ trip_id: 1, truck_plate: null }),
+			open({ trip_id: 2, truck_plate: null }),
+		])
+		expect(groups).toHaveLength(1)
+		expect(groups[0].trips).toHaveLength(2)
 	})
 })
 

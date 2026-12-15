@@ -185,6 +185,7 @@ export type DefectTrip = {
 	make: string
 	model: string
 	defects: string
+	remarks: string | null
 }
 
 /**
@@ -201,7 +202,7 @@ export async function listTripsWithDefectsDb(
 	cacheLife('hours')
 
 	const rows = await sql()`
-        SELECT tripId, date, truckPlate, make, model, defects
+        SELECT tripId, date, truckPlate, make, model, defects, remarks
         FROM PTTrips
         WHERE driverEmail = ${driverEmail}
         AND clerk_org_id IS NOT DISTINCT FROM ${orgId}::text
@@ -217,6 +218,7 @@ export async function listTripsWithDefectsDb(
 		make: String(row.make),
 		model: String(row.model),
 		defects: String(row.defects ?? ''),
+		remarks: (row.remarks as string | null) || null,
 	}))
 }
 
