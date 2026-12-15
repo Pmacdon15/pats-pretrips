@@ -1,6 +1,6 @@
 import { ClerkProvider } from '@clerk/nextjs'
 import type { Metadata, Viewport } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Geist } from 'next/font/google'
 import './globals.css'
 import { Toaster } from 'sonner'
 import ClientAnalytics from '@/components/analytics/client-analytics'
@@ -16,14 +16,13 @@ import {
 	SITE_URL,
 } from '@/lib/site'
 
+// Only the sans face: nothing in the app uses `font-mono`, so a mono font
+// would be downloaded on every page for no text. `font-mono` falls back to
+// Tailwind's system monospace stack.
 const geistSans = Geist({
 	variable: '--font-geist-sans',
 	subsets: ['latin'],
-})
-
-const geistMono = Geist_Mono({
-	variable: '--font-geist-mono',
-	subsets: ['latin'],
+	display: 'swap',
 })
 
 const HOME_TITLE = `${SITE_NAME} — Pre-Trip Inspection App for Truck Drivers`
@@ -92,9 +91,9 @@ export default function RootLayout({
 	children: React.ReactNode
 }>) {
 	return (
-		<html lang="en">
+		<html lang="en-CA">
 			<body
-				className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col font-sans antialiased`}
+				className={`${geistSans.variable} flex min-h-screen flex-col font-sans antialiased`}
 			>
 				<ClerkProvider
 					appearance={clerkAppearance}

@@ -14,7 +14,9 @@
 	--card-foreground: oklch(0.208 0.042 265.8);
 	--popover: oklch(1 0 0);
 	--popover-foreground: oklch(0.208 0.042 265.8);
-	--primary: oklch(0.596 0.145 163.2);
+	/* Emerald 700: white button text on it, and it as text on the page
+	   background, both pass WCAG AA (about 5.1:1). Emerald 600 was 3.5:1. */
+	--primary: oklch(0.508 0.118 165.612);
 	--primary-foreground: oklch(0.985 0 0);
 	--secondary: oklch(0.968 0.007 247.9);
 	--secondary-foreground: oklch(0.279 0.041 260);
@@ -80,7 +82,6 @@
 	--color-input: var(--input);
 	--color-ring: var(--ring);
 	--font-sans: var(--font-geist-sans);
-	--font-mono: var(--font-geist-mono);
 	--radius-sm: calc(var(--radius) - 4px);
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-lg: var(--radius);

@@ -9,23 +9,29 @@ export default function Footer() {
 			<div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-4 px-4 py-6 text-muted-foreground text-sm sm:flex-row">
 				<p>Pat&apos;s PreTrips &middot; Daily vehicle inspections</p>
 				<nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-					<Link className="hover:text-foreground" href="/#pricing">
+					<Link
+						className="py-1 hover:text-foreground"
+						href="/#pricing"
+					>
 						Plans
 					</Link>
-					<Link className="hover:text-foreground" href="/privacy">
+					<Link
+						className="py-1 hover:text-foreground"
+						href="/privacy"
+					>
 						Privacy
 					</Link>
-					<Link className="hover:text-foreground" href="/terms">
+					<Link className="py-1 hover:text-foreground" href="/terms">
 						Terms
 					</Link>
 					<a
-						className="hover:text-foreground"
+						className="py-1 hover:text-foreground"
 						href={`mailto:${email}`}
 					>
 						Contact
 					</a>
 					<a
-						className="hover:text-foreground"
+						className="py-1 hover:text-foreground"
 						href={githubUrl}
 						rel="noopener noreferrer"
 						target="_blank"

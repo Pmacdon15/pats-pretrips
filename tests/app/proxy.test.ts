@@ -68,7 +68,8 @@ describe('proxy', () => {
 
 	it.each([
 		'/_next/static/chunk.js',
-		'/banner.jpg',
+		'/banner.png',
+		'/images/modern_truck_fleet.png',
 		'/favicon.ico',
 	])('skips %s', (path) => {
 		expect(matcher.test(path)).toBe(false)

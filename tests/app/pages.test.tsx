@@ -56,14 +56,31 @@ vi.mock('@/lib/auth', () => ({
 	getDriver: mocks.getUser,
 }))
 vi.mock('next/image', () => ({
-	default: ({ alt, src }: { alt: string; src: string }) => (
+	default: ({
+		alt,
+		src,
+		fetchPriority,
+		loading,
+		sizes,
+	}: {
+		alt: string
+		src: string
+		fetchPriority?: 'high' | 'low' | 'auto'
+		loading?: 'eager' | 'lazy'
+		sizes?: string
+	}) => (
 		// biome-ignore lint/performance/noImgElement: test stand-in for next/image
-		<img alt={alt} src={src} />
+		<img
+			alt={alt}
+			fetchPriority={fetchPriority}
+			loading={loading}
+			sizes={sizes}
+			src={src}
+		/>
 	),
 }))
 vi.mock('next/font/google', () => ({
 	Geist: () => ({ variable: 'geist' }),
-	Geist_Mono: () => ({ variable: 'geist-mono' }),
 }))
 vi.mock('@vercel/analytics/next', () => ({ Analytics: () => null }))
 // The header reads the session itself; it has its own tests.
@@ -260,12 +277,36 @@ describe('/connect', () => {
 })
 
 describe('/', () => {
+	it('fetches only the hero photo first, and sizes every image', async () => {
+		await renderAsync(<Home />)
+		const images = [...document.querySelectorAll('img')]
+		expect(images.length).toBeGreaterThan(1)
+		for (const img of images) {
+			expect(img).toHaveAttribute('alt')
+			expect(img).toHaveAttribute('sizes')
+		}
+		const eager = images.filter(
+			(img) => img.getAttribute('fetchpriority') === 'high',
+		)
+		expect(eager).toHaveLength(1)
+		expect(eager[0]).toHaveAttribute(
+			'src',
+			'/images/modern_truck_fleet.png',
+		)
+		expect(eager[0]).toHaveAttribute('loading', 'eager')
+		expect(eager[0]).toHaveAttribute('sizes', '100vw')
+		// The rest load lazily, with a description.
+		const dashboard = screen.getByRole('img', { name: /truck cab/ })
+		expect(dashboard).not.toHaveAttribute('fetchpriority')
+	})
+
 	it('shows the sign-in buttons and links the legal pages', async () => {
 		await renderAsync(<Home />)
 		expect(screen.getByTestId('home-buttons')).toBeInTheDocument()
 		expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
 			'Pre-trips done in minutes, not paperwork.',
 		)
+		expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
 		expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(6)
 		expect(
 			screen.getByRole('heading', { level: 2, name: 'Pricing' }),
@@ -373,8 +414,10 @@ describe('RootLayout', () => {
 				<p>page body</p>
 			</RootLayout>,
 		)
-		expect(html).toContain('<html lang="en">')
-		expect(html).toContain('geist geist-mono')
+		expect(html).toContain('<html lang="en-CA">')
+		// Only the sans font: nothing uses font-mono.
+		expect(html).toContain('class="geist flex')
+		expect(html).not.toContain('geist-mono')
 		expect(html).toContain(
 			'<main class="flex-grow"><p>page body</p></main>',
 		)
