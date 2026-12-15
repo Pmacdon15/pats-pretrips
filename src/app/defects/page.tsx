@@ -2,8 +2,9 @@ import { Suspense } from 'react'
 import { BackLink } from '@/components/links/back-home-button'
 import { DefectRecordView } from '@/components/repairs/defect-record'
 import { fetchDefectRecord } from '@/lib/DAL/repairs'
+import { privatePageMetadata } from '@/lib/metadata'
 
-export const metadata = { title: 'Defects & repairs' }
+export const metadata = privatePageMetadata('Defects & repairs')
 
 export default function Page() {
 	return (

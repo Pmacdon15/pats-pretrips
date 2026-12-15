@@ -27,7 +27,7 @@ describe('route discovery', () => {
 			'src/app/pretrips/page.tsx',
 			'src/app/pretrip/[tripId]/page.tsx',
 			'src/app/privacy/page.tsx',
-			'src/app/termsOfService/page.tsx',
+			'src/app/terms/page.tsx',
 		]) {
 			expect(pages).toContain(page)
 		}

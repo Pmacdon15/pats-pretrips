@@ -75,7 +75,7 @@ export default function AuthShell({
 					By continuing you agree to our{' '}
 					<Link
 						className="underline hover:text-foreground"
-						href="/termsOfService"
+						href="/terms"
 					>
 						Terms of Service
 					</Link>{' '}

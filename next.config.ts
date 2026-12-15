@@ -17,6 +17,16 @@ const nextConfig: NextConfig = {
 		// clean instead; `next dev` keeps its cache.
 		turbopackFileSystemCacheForBuild: false,
 	},
+	async redirects() {
+		return [
+			// The terms page moved to a standard lowercase URL.
+			{
+				source: '/termsOfService',
+				destination: '/terms',
+				permanent: true,
+			},
+		]
+	},
 	async headers() {
 		return [
 			// Every route. Listed first: when two entries set the same header,

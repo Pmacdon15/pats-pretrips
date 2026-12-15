@@ -1,8 +1,9 @@
 import { CarrierList } from '@/components/carriers/carrier-list'
 import { CarriersHeader } from '@/components/carriers/carriers-header'
 import { Card, CardContent } from '@/components/ui/card'
+import { privatePageMetadata } from '@/lib/metadata'
 
-export const metadata = { title: 'Carriers' }
+export const metadata = privatePageMetadata('Carriers')
 
 export default function Page() {
 	return (

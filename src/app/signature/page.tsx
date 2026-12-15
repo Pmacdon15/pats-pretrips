@@ -7,8 +7,9 @@ import {
 	CardHeader,
 	CardTitle,
 } from '@/components/ui/card'
+import { privatePageMetadata } from '@/lib/metadata'
 
-export const metadata = { title: 'Signature' }
+export const metadata = privatePageMetadata('Signature')
 
 export default function Page() {
 	return (

@@ -13,7 +13,6 @@ import {
 	SITE_DESCRIPTION,
 	SITE_KEYWORDS,
 	SITE_NAME,
-	SITE_TAGLINE,
 	SITE_URL,
 } from '@/lib/site'
 
@@ -27,20 +26,28 @@ const geistMono = Geist_Mono({
 	subsets: ['latin'],
 })
 
+const HOME_TITLE = `${SITE_NAME} — Pre-Trip Inspection App for Truck Drivers`
+const HOME_DESCRIPTION = `${SITE_DESCRIPTION} Free to start, built for truck drivers and fleets.`
+
+/*
+ * Site-wide defaults. No `alternates.canonical` here: every page inherits
+ * what the root sets, so a root canonical would point every page at the
+ * homepage. Each public page sets its own (src/lib/metadata.ts), and
+ * signed-in pages are noindex instead.
+ */
 export const metadata: Metadata = {
 	metadataBase: new URL(SITE_URL),
 	title: {
-		default: `${SITE_NAME} — ${SITE_TAGLINE}`,
+		default: HOME_TITLE,
 		template: `%s · ${SITE_NAME}`,
 	},
-	description: SITE_DESCRIPTION,
+	description: HOME_DESCRIPTION,
 	applicationName: SITE_NAME,
 	keywords: SITE_KEYWORDS,
 	authors: [{ name: SITE_NAME, url: SITE_URL }],
 	creator: SITE_NAME,
 	publisher: SITE_NAME,
 	category: 'business',
-	alternates: { canonical: '/' },
 	robots: {
 		index: true,
 		follow: true,
@@ -61,14 +68,14 @@ export const metadata: Metadata = {
 		type: 'website',
 		siteName: SITE_NAME,
 		locale: 'en_CA',
-		title: `${SITE_NAME} — ${SITE_TAGLINE}`,
-		description: SITE_DESCRIPTION,
+		title: HOME_TITLE,
+		description: HOME_DESCRIPTION,
 		url: '/',
 	},
 	twitter: {
 		card: 'summary_large_image',
-		title: `${SITE_NAME} — ${SITE_TAGLINE}`,
-		description: SITE_DESCRIPTION,
+		title: HOME_TITLE,
+		description: HOME_DESCRIPTION,
 	},
 }
 

@@ -24,7 +24,7 @@ const STATIC_PAGES = [
 	'/',
 	'/connect',
 	'/privacy',
-	'/termsOfService',
+	'/terms',
 	'/shell-check',
 	'/sign-in',
 	'/sign-up',
@@ -106,7 +106,7 @@ describe.skipIf(!built && !process.env.REQUIRE_BUILD)(
 				'/pretrips',
 				'/pretrip/[tripId]',
 				'/privacy',
-				'/termsOfService',
+				'/terms',
 			]) {
 				expect(pages).toContain(route)
 			}

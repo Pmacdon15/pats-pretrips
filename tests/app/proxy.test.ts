@@ -30,7 +30,7 @@ describe('proxy', () => {
 	it.each([
 		'/',
 		'/privacy',
-		'/termsOfService',
+		'/terms',
 		'/sign-in',
 		'/sign-in/factor-one',
 		'/sign-up',

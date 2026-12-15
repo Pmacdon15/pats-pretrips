@@ -14,7 +14,7 @@ describe('Footer', () => {
 			screen.getByRole('link', { name }).getAttribute('href')
 		expect(href('Plans')).toBe('/#pricing')
 		expect(href('Privacy')).toBe('/privacy')
-		expect(href('Terms')).toBe('/termsOfService')
+		expect(href('Terms')).toBe('/terms')
 		expect(href('Contact')).toBe('mailto:patrick@patmac.ca')
 		expect(href('GitHub')).toBe('https://github.com/pmacdon15')
 		expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute(

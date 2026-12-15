@@ -137,7 +137,7 @@ import TripsPage from '@/app/pretrips/page'
 import Privacy from '@/app/privacy/page'
 import ShellCheck, { metadata as shellMeta } from '@/app/shell-check/page'
 import SignaturePage, { metadata as signatureMeta } from '@/app/signature/page'
-import Terms from '@/app/termsOfService/page'
+import Terms from '@/app/terms/page'
 import VehiclesPage, { metadata as vehiclesMeta } from '@/app/vehicles/page'
 
 beforeEach(() => {
@@ -278,7 +278,7 @@ describe('/', () => {
 		)
 		expect(
 			screen.getByRole('link', { name: 'Terms of Service' }),
-		).toHaveAttribute('href', '/termsOfService')
+		).toHaveAttribute('href', '/terms')
 		expect(
 			screen.getByRole('link', { name: 'Privacy Policy' }),
 		).toHaveAttribute('href', '/privacy')
@@ -336,7 +336,8 @@ describe('RootLayout', () => {
 		)
 		expect(html).toContain('patrick@patmac.ca')
 		expect(metadata.title).toEqual({
-			default: "Pat's PreTrips — Pre-trips done in minutes",
+			default:
+				"Pat's PreTrips — Pre-Trip Inspection App for Truck Drivers",
 			template: "%s · Pat's PreTrips",
 		})
 		expect(viewport.themeColor).toHaveLength(2)

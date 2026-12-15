@@ -10,8 +10,9 @@ import {
 	CardTitle,
 } from '@/components/ui/card'
 import { getEmailAccessDAL } from '@/lib/DAL/email'
+import { privatePageMetadata } from '@/lib/metadata'
 
-export const metadata = { title: 'Email pre-trips' }
+export const metadata = privatePageMetadata('Email pre-trips')
 
 export default function Page() {
 	return (
