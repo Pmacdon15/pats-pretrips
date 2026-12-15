@@ -53,7 +53,7 @@ export const NAV_LINKS = [
 export function HeaderNav() {
 	const { isLoaded, isSignedIn } = useAuth()
 
-	if (!isLoaded) return <div className="h-9 w-24" />
+	if (!isLoaded) return <div className="h-8 w-[4.25rem]" />
 
 	if (!isSignedIn) {
 		return (
