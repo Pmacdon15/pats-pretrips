@@ -44,7 +44,7 @@ describe('/sign-in', () => {
 		})
 		expect(
 			screen.getByRole('link', { name: 'Terms of Service' }),
-		).toHaveAttribute('href', '/termsOfService')
+		).toHaveAttribute('href', '/terms')
 		expect(
 			screen.getByRole('link', { name: 'Privacy Policy' }),
 		).toHaveAttribute('href', '/privacy')

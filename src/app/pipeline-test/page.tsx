@@ -1,6 +1,6 @@
-import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import SendTestError from '@/components/pipeline-test/send-test-error'
+import { privatePageMetadata } from '@/lib/metadata'
 import { canDriverSendPipelineTest } from '@/lib/pipeline-test'
 
 /*
@@ -10,10 +10,7 @@ import { canDriverSendPipelineTest } from '@/lib/pipeline-test'
  * (src/proxy.ts) and out of search and the sitemap.
  */
 
-export const metadata: Metadata = {
-	title: 'Pipeline test',
-	robots: { index: false, follow: false },
-}
+export const metadata = privatePageMetadata('Pipeline test')
 
 export default function PipelineTestPage() {
 	const allowedPromise = canDriverSendPipelineTest()

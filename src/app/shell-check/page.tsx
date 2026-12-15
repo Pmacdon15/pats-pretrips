@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import { privatePageMetadata } from '@/lib/metadata'
 
 /*
  * Canary for the static shell: this page reads nothing, so it must build as
@@ -7,10 +7,7 @@ import type { Metadata } from 'next'
  * the server, and every page lost part of its shell. Fix the layout, not this.
  */
 
-export const metadata: Metadata = {
-	title: 'Shell check',
-	robots: { index: false, follow: false },
-}
+export const metadata = privatePageMetadata('Shell check')
 
 export default function ShellCheckPage() {
 	return (

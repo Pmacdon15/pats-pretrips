@@ -3,7 +3,7 @@ import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 const isPublicRoute = createRouteMatcher([
 	'/',
 	'/privacy',
-	'/termsOfService',
+	'/terms',
 	'/manifest.webmanifest',
 	// Crawlers must read these without signing in (Search Console fetches).
 	'/robots.txt',

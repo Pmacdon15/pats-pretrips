@@ -15,3 +15,41 @@ export const SITE_KEYWORDS = [
 	'trucking defect log',
 	'fleet inspection records',
 ]
+
+/** A page anyone can open without signing in, listed in the sitemap. */
+export type PublicRoute = {
+	path: string
+	priority: number
+	changeFrequency: 'weekly' | 'monthly' | 'yearly'
+}
+
+/**
+ * Pages anyone can open without signing in: the single list behind
+ * src/app/sitemap.ts. Everything else is behind Clerk (see src/proxy.ts) and
+ * only redirects crawlers to /sign-in. /sign-in is public too, but it is
+ * noindex (a thin auth page), so it stays out of the sitemap.
+ */
+export const PUBLIC_ROUTES: readonly PublicRoute[] = [
+	{ path: '/', priority: 1.0, changeFrequency: 'weekly' },
+	{ path: '/sign-up', priority: 0.6, changeFrequency: 'monthly' },
+	{ path: '/privacy', priority: 0.3, changeFrequency: 'yearly' },
+	{ path: '/terms', priority: 0.3, changeFrequency: 'yearly' },
+]
+
+/**
+ * Signed-in app pages and APIs crawlers shouldn't spend time on: the
+ * disallow list in src/app/robots.ts. Prefixes, so '/pretrip' also covers
+ * /pretrips and /pretrip/[tripId].
+ */
+export const PRIVATE_PATHS = [
+	'/api/',
+	'/pretrip',
+	'/defects',
+	'/vehicles',
+	'/carriers',
+	'/email',
+	'/signature',
+	'/connect',
+	'/shell-check',
+	'/pipeline-test',
+] as const
