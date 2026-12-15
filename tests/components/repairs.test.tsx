@@ -509,6 +509,30 @@ describe('DefectRecordView', () => {
 		expect(screen.getByText('2 open on 2 trips')).toBeInTheDocument()
 	})
 
+	it('merges a truck’s notes and shows its trips a few at a time', async () => {
+		const open = Array.from({ length: 5 }, (_, i) => ({
+			trip_id: i + 1,
+			trip_date: `2026-01-0${i + 1}T03:04:00.000Z`,
+			truck_plate: 'TRK1',
+			make: 'Volvo',
+			model: 'VNL',
+			defect: 'General',
+			remarks: i % 2 ? 'Engine light' : 'Check engine light on',
+		}))
+		await show({ open, repaired: [] })
+		expect(screen.getByText('on 5 trips')).toBeInTheDocument()
+		expect(screen.getByText('“Check engine light on”')).toBeInTheDocument()
+		expect(screen.getByText('×5')).toBeInTheDocument()
+		expect(screen.getAllByRole('link', { name: /General/ })).toHaveLength(3)
+		await act(async () => {
+			screen.getByRole('button', { name: 'Show more trips (2)' }).click()
+		})
+		expect(screen.getAllByRole('link', { name: /General/ })).toHaveLength(5)
+		expect(
+			screen.queryByRole('button', { name: /Show more trips/ }),
+		).not.toBeInTheDocument()
+	})
+
 	it('says when there is nothing to show', async () => {
 		await show({ open: [], repaired: [] })
 		expect(screen.getByText('No open defects')).toBeInTheDocument()

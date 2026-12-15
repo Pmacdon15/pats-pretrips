@@ -204,6 +204,24 @@ describe('listTripsWithDefectsDb', () => {
 	})
 })
 
+describe('listTripsWithDefectsDb remarks', () => {
+	it('reads blank remarks as none', async () => {
+		sql.respond(() => [
+			{
+				tripid: '3',
+				date: '2026-01-02T03:04:00Z',
+				truckplate: 'TRK1',
+				make: 'Volvo',
+				model: 'VNL',
+				defects: 'Horn',
+				remarks: '',
+			},
+		])
+		const [trip] = await listTripsWithDefectsDb('pat@x.com')
+		expect(trip.remarks).toBeNull()
+	})
+})
+
 describe('getRepairTripIdDb', () => {
 	it("reads the trip of one of the driver's repairs", async () => {
 		sql.respond(() => [{ trip_id: '4' }])
