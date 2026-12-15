@@ -17,6 +17,18 @@ export default function Footer() {
 					</Link>
 					<Link
 						className="py-1 hover:text-foreground"
+						href="/pre-trip-inspection-checklist"
+					>
+						Pre-trip checklist
+					</Link>
+					<Link
+						className="py-1 hover:text-foreground"
+						href="/dvir-app"
+					>
+						DVIR app
+					</Link>
+					<Link
+						className="py-1 hover:text-foreground"
 						href="/privacy"
 					>
 						Privacy

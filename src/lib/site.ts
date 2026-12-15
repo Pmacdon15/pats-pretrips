@@ -34,6 +34,12 @@ export const PUBLIC_ROUTES: readonly PublicRoute[] = [
 	{ path: '/sign-up', priority: 0.6, changeFrequency: 'monthly' },
 	{ path: '/privacy', priority: 0.3, changeFrequency: 'yearly' },
 	{ path: '/terms', priority: 0.3, changeFrequency: 'yearly' },
+	{
+		path: '/pre-trip-inspection-checklist',
+		priority: 0.8,
+		changeFrequency: 'monthly',
+	},
+	{ path: '/dvir-app', priority: 0.8, changeFrequency: 'monthly' },
 ]
 
 /**

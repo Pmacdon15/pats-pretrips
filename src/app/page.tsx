@@ -143,6 +143,22 @@ export default function Home() {
 						</li>
 					))}
 				</ul>
+				<p className="mt-6 text-muted-foreground text-sm">
+					Guides:{' '}
+					<Link
+						className="font-medium text-foreground underline underline-offset-4"
+						href="/pre-trip-inspection-checklist"
+					>
+						Pre-trip inspection checklist
+					</Link>{' '}
+					&middot;{' '}
+					<Link
+						className="font-medium text-foreground underline underline-offset-4"
+						href="/dvir-app"
+					>
+						How the DVIR app works
+					</Link>
+				</p>
 			</section>
 
 			<section
