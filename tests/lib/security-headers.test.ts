@@ -185,3 +185,18 @@ describe('stored file routes', () => {
 		}
 	})
 })
+
+describe('next.config', () => {
+	it('serves AVIF, then WebP, from next/image', () => {
+		expect(nextConfig.images?.formats).toEqual(['image/avif', 'image/webp'])
+	})
+
+	it('sends no header that keeps pages out of search', async () => {
+		const entries = (await nextConfig.headers?.()) ?? []
+		for (const entry of entries) {
+			for (const h of entry.headers) {
+				expect(h.key.toLowerCase()).not.toBe('x-robots-tag')
+			}
+		}
+	})
+})

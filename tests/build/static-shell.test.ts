@@ -25,6 +25,8 @@ const STATIC_PAGES = [
 	'/connect',
 	'/privacy',
 	'/terms',
+	'/pre-trip-inspection-checklist',
+	'/dvir-app',
 	'/shell-check',
 	'/sign-in',
 	'/sign-up',

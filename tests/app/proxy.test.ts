@@ -31,6 +31,8 @@ describe('proxy', () => {
 		'/',
 		'/privacy',
 		'/terms',
+		'/pre-trip-inspection-checklist',
+		'/dvir-app',
 		'/sign-in',
 		'/sign-in/factor-one',
 		'/sign-up',
@@ -68,7 +70,8 @@ describe('proxy', () => {
 
 	it.each([
 		'/_next/static/chunk.js',
-		'/banner.jpg',
+		'/banner.png',
+		'/images/modern_truck_fleet.png',
 		'/favicon.ico',
 	])('skips %s', (path) => {
 		expect(matcher.test(path)).toBe(false)

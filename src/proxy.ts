@@ -4,6 +4,9 @@ const isPublicRoute = createRouteMatcher([
 	'/',
 	'/privacy',
 	'/terms',
+	// Public guides for search (listed in PUBLIC_ROUTES in src/lib/site.ts).
+	'/pre-trip-inspection-checklist',
+	'/dvir-app',
 	'/manifest.webmanifest',
 	// Crawlers must read these without signing in (Search Console fetches).
 	'/robots.txt',

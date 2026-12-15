@@ -28,8 +28,9 @@ export default function AuthShell({
 				<Image
 					alt=""
 					className="-z-10 object-cover"
+					fetchPriority="high"
 					fill
-					priority
+					loading="eager"
 					sizes="(min-width: 1024px) 480px, 0px"
 					src="/images/modern_truck_fleet.png"
 				/>
@@ -38,14 +39,11 @@ export default function AuthShell({
 					<span className="flex size-12 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-lg">
 						<Truck className="size-6" />
 					</span>
-					<div>
-						<h2 className="font-extrabold text-3xl tracking-tight">
-							Pre-trips done in minutes,{' '}
-							<span className="text-emerald-400">
-								not paperwork.
-							</span>
-						</h2>
-					</div>
+					{/* A tagline, not a heading: the page's h1 is the form's title. */}
+					<p className="font-extrabold text-3xl tracking-tight">
+						Pre-trips done in minutes,{' '}
+						<span className="text-emerald-400">not paperwork.</span>
+					</p>
 					<ul className="flex flex-col gap-3 text-slate-200">
 						{perks.map((perk) => (
 							<li
