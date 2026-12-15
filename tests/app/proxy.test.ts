@@ -31,6 +31,8 @@ describe('proxy', () => {
 		'/',
 		'/privacy',
 		'/terms',
+		'/pre-trip-inspection-checklist',
+		'/dvir-app',
 		'/sign-in',
 		'/sign-in/factor-one',
 		'/sign-up',

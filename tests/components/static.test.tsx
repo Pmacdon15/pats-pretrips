@@ -13,6 +13,10 @@ describe('Footer', () => {
 		const href = (name: string) =>
 			screen.getByRole('link', { name }).getAttribute('href')
 		expect(href('Plans')).toBe('/#pricing')
+		expect(href('Pre-trip checklist')).toBe(
+			'/pre-trip-inspection-checklist',
+		)
+		expect(href('DVIR app')).toBe('/dvir-app')
 		expect(href('Privacy')).toBe('/privacy')
 		expect(href('Terms')).toBe('/terms')
 		expect(href('Contact')).toBe('mailto:patrick@patmac.ca')

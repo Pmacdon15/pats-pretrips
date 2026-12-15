@@ -46,6 +46,16 @@ describe('/sitemap.xml', () => {
 				priority: 0.3,
 			},
 			{ url: `${SITE}/terms`, changeFrequency: 'yearly', priority: 0.3 },
+			{
+				url: `${SITE}/pre-trip-inspection-checklist`,
+				changeFrequency: 'monthly',
+				priority: 0.8,
+			},
+			{
+				url: `${SITE}/dvir-app`,
+				changeFrequency: 'monthly',
+				priority: 0.8,
+			},
 		])
 	})
 
@@ -161,6 +171,8 @@ describe('public page metadata', () => {
 			'/sign-up',
 			'/privacy',
 			'/terms',
+			'/pre-trip-inspection-checklist',
+			'/dvir-app',
 		])
 	})
 })
@@ -174,6 +186,8 @@ describe('signed-in pages are noindex', () => {
 		'src/app/terms/page.tsx',
 		'src/app/sign-in/[[...sign-in]]/page.tsx',
 		'src/app/sign-up/[[...sign-up]]/page.tsx',
+		'src/app/pre-trip-inspection-checklist/page.tsx',
+		'src/app/dvir-app/page.tsx',
 	]
 	const privatePages = findPageFiles(APP_DIR).filter(
 		(file) => !PUBLIC_PAGE_FILES.includes(displayPath(file)),
