@@ -1,5 +1,5 @@
 /** Site-wide facts used by metadata, JSON-LD and the sitemap config. */
-export const SITE_URL = 'https://patspretrips.ca'
+export const SITE_URL = 'https://www.patspretrips.ca'
 export const SITE_NAME = "Pat's PreTrips"
 export const SITE_TAGLINE = 'Pre-trips done in minutes'
 export const SITE_DESCRIPTION =

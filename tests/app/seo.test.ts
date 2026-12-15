@@ -29,7 +29,7 @@ import { metadata as termsMeta } from '@/app/terms/page'
 import { PRIVATE_PATHS, PUBLIC_ROUTES } from '@/lib/site'
 import nextConfig from '../../next.config'
 
-const SITE = 'https://patspretrips.ca'
+const SITE = 'https://www.patspretrips.ca'
 
 describe('/sitemap.xml', () => {
 	it('lists exactly the public pages, as absolute URLs', () => {
