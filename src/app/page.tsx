@@ -71,11 +71,15 @@ export default function Home() {
 		<div className="flex flex-col pb-16">
 			<JsonLd data={jsonLd} />
 			<section className="relative isolate overflow-hidden">
+				{/* Decorative backdrop (the h1 says it all), and the page's
+				    largest paint, so it is fetched first. */}
 				<Image
 					alt=""
 					className="-z-10 object-cover"
+					fetchPriority="high"
 					fill
-					priority
+					loading="eager"
+					sizes="100vw"
 					src="/images/modern_truck_fleet.png"
 				/>
 				<div className="absolute inset-0 -z-10 bg-gradient-to-b from-slate-950/80 via-slate-950/70 to-slate-950/90" />
@@ -163,7 +167,7 @@ export default function Home() {
 						alt="Dashboard of a modern truck cab, where drivers log pre-trip inspections"
 						className="object-cover"
 						fill
-						sizes="(min-width: 1024px) 1024px, 100vw"
+						sizes="(min-width: 1024px) 992px, calc(100vw - 2rem)"
 						src="/images/premium_truck_dashboard.png"
 					/>
 				</div>

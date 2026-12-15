@@ -11,9 +11,27 @@ vi.mock('@clerk/nextjs', () => ({
 	),
 }))
 vi.mock('next/image', () => ({
-	default: ({ alt, src }: { alt: string; src: string }) => (
+	default: ({
+		alt,
+		src,
+		fetchPriority,
+		loading,
+		sizes,
+	}: {
+		alt: string
+		src: string
+		fetchPriority?: 'high' | 'low' | 'auto'
+		loading?: 'eager' | 'lazy'
+		sizes?: string
+	}) => (
 		// biome-ignore lint/performance/noImgElement: test stand-in for next/image
-		<img alt={alt} src={src} />
+		<img
+			alt={alt}
+			fetchPriority={fetchPriority}
+			loading={loading}
+			sizes={sizes}
+			src={src}
+		/>
 	),
 }))
 
@@ -71,6 +89,25 @@ describe('/sign-up', () => {
 })
 
 describe('AuthShell', () => {
+	it('has one h1, the form title, and a decorative photo fetched first', () => {
+		const { container } = render(
+			<AuthShell subtitle="sub" title="title">
+				<p>form</p>
+			</AuthShell>,
+		)
+		expect(screen.getAllByRole('heading')).toHaveLength(1)
+		expect(
+			screen.getByRole('heading', { level: 1, name: 'title' }),
+		).toBeInTheDocument()
+		expect(
+			screen.getByText(/Pre-trips done in minutes/),
+		).toBeInTheDocument()
+		const img = container.querySelector('img')
+		expect(img).toHaveAttribute('alt', '')
+		expect(img).toHaveAttribute('fetchpriority', 'high')
+		expect(img).toHaveAttribute('loading', 'eager')
+	})
+
 	it("shows a loading card while Clerk's form is on its way", () => {
 		const Pending = () => use(new Promise<never>(() => {}))
 		render(
