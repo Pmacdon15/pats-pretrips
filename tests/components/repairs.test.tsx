@@ -7,7 +7,10 @@ import {
 	MAX_UPLOAD_BYTES,
 	shrinkInvoice,
 } from '@/components/repairs/compress-image'
-import { DefectRecordView } from '@/components/repairs/defect-record'
+import {
+	DefectRecordView,
+	TRUCKS_PAGE,
+} from '@/components/repairs/defect-record'
 import { DefectStatusList } from '@/components/repairs/defect-status-list'
 import { repairDate } from '@/components/repairs/repair-summary'
 import { SignaturePad } from '@/components/repairs/signature-pad'
@@ -454,6 +457,7 @@ describe('DefectRecordView', () => {
 					make: 'Volvo',
 					model: 'VNL',
 					defect: 'Horn',
+					remarks: 'Horn is quiet',
 				},
 			],
 			repaired: [
@@ -466,16 +470,43 @@ describe('DefectRecordView', () => {
 				},
 			],
 		})
-		expect(screen.getByText('1 open · 1 repaired')).toBeInTheDocument()
+		expect(
+			screen.getByText('1 open on 1 truck · 1 repaired'),
+		).toBeInTheDocument()
+		expect(screen.getByText('“Horn is quiet”')).toBeInTheDocument()
 		expect(screen.getByRole('link', { name: /Horn/ })).toHaveAttribute(
 			'href',
 			'/pretrip/2#repairs',
 		)
-		expect(screen.getByText(/Volvo VNL · TRK1/)).toBeInTheDocument()
+		expect(screen.getByText('Volvo VNL · TRK1')).toBeInTheDocument()
 		expect(screen.getByRole('link', { name: /Found on/ })).toHaveAttribute(
 			'href',
 			'/pretrip/1#repairs',
 		)
+	})
+
+	it('lists each truck once and shows more as asked', async () => {
+		const open = Array.from({ length: 8 }, (_, i) => ({
+			trip_id: i + 1,
+			trip_date: `2026-01-0${i + 1}T03:04:00.000Z`,
+			truck_plate: i < 7 ? `TRK${i}` : 'TRK0',
+			make: 'Volvo',
+			model: 'VNL',
+			defect: 'General',
+			remarks: i < 7 ? null : 'Check engine light',
+		}))
+		await show({ open, repaired: [] })
+		expect(
+			screen.getByText('8 open on 7 trucks · 0 repaired'),
+		).toBeInTheDocument()
+		expect(screen.getAllByText(/^Volvo VNL · TRK/)).toHaveLength(
+			TRUCKS_PAGE,
+		)
+		await act(async () => {
+			screen.getByRole('button', { name: 'Show more trucks (2)' }).click()
+		})
+		expect(screen.getAllByText(/^Volvo VNL · TRK/)).toHaveLength(7)
+		expect(screen.getByText('2 open on 2 trips')).toBeInTheDocument()
 	})
 
 	it('says when there is nothing to show', async () => {

@@ -180,6 +180,7 @@ describe('listTripsWithDefectsDb', () => {
 				make: 'Volvo',
 				model: 'VNL',
 				defects: null,
+				remarks: 'Engine light',
 			},
 		])
 		expect(await listTripsWithDefectsDb('pat@x.com')).toEqual([
@@ -190,6 +191,7 @@ describe('listTripsWithDefectsDb', () => {
 				make: 'Volvo',
 				model: 'VNL',
 				defects: '',
+				remarks: 'Engine light',
 			},
 		])
 		expect(sql.queries()[0].text).toContain("COALESCE(defects, '') <> ''")
