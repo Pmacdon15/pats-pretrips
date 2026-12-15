@@ -283,6 +283,42 @@ describe('/', () => {
 			screen.getByRole('link', { name: 'Privacy Policy' }),
 		).toHaveAttribute('href', '/privacy')
 	})
+
+	it('describes the app and its FAQ in JSON-LD that matches the page', async () => {
+		await renderAsync(<Home />)
+		const script = document.querySelector(
+			'script[type="application/ld+json"]',
+		)
+		const graph = JSON.parse(script?.textContent ?? '')['@graph']
+		expect(
+			graph.map((node: { '@type': unknown }) => node['@type']),
+		).toEqual([
+			'Organization',
+			'WebSite',
+			['SoftwareApplication', 'WebApplication'],
+			'FAQPage',
+		])
+		expect(graph[2].featureList).toEqual(
+			screen
+				.getAllByRole('heading', { level: 3 })
+				.map((heading) => heading.textContent),
+		)
+		const faq = graph[3].mainEntity as {
+			name: string
+			acceptedAnswer: { text: string }
+		}[]
+		expect(faq.length).toBeGreaterThanOrEqual(5)
+		for (const { name, acceptedAnswer } of faq) {
+			expect(screen.getByText(name).tagName).toBe('DT')
+			expect(screen.getByText(acceptedAnswer.text).tagName).toBe('DD')
+		}
+		expect(
+			screen.getByRole('heading', {
+				level: 2,
+				name: 'Frequently asked questions',
+			}),
+		).toBeInTheDocument()
+	})
 })
 
 describe('legal pages', () => {
@@ -295,9 +331,17 @@ describe('legal pages', () => {
 		],
 		['terms', Terms, 'Terms of Service', /at your own risk/],
 	])('%s', (_name, Page, title, text) => {
-		render(<Page />)
+		const { container } = render(<Page />)
 		expect(screen.getByRole('heading')).toHaveTextContent(title)
 		expect(screen.getByText(text)).toBeInTheDocument()
+		const script = container.querySelector(
+			'script[type="application/ld+json"]',
+		)
+		const trail = JSON.parse(script?.textContent ?? '')
+		expect(trail['@type']).toBe('BreadcrumbList')
+		expect(
+			trail.itemListElement.map((item: { name: string }) => item.name),
+		).toEqual(['Home', title])
 	})
 })
 

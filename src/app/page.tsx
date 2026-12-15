@@ -10,8 +10,16 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { SpacePricingTable } from '@/components/email/space-pricing'
+import { HOME_FAQS, HomeFaq } from '@/components/home/faq'
 import HomePageButtons from '@/components/home/home-page-buttons'
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from '@/lib/site'
+import { JsonLd } from '@/components/seo/json-ld'
+import {
+	faqPageNode,
+	jsonLdGraph,
+	organizationNode,
+	webApplicationNode,
+	websiteNode,
+} from '@/lib/structured-data'
 
 export const metadata: Metadata = {
 	alternates: { canonical: '/' },
@@ -51,48 +59,17 @@ const features = [
 ]
 
 /** Structured data so search engines can describe the app in results. */
-const jsonLd = {
-	'@context': 'https://schema.org',
-	'@graph': [
-		{
-			'@type': 'WebSite',
-			'@id': `${SITE_URL}/#website`,
-			url: SITE_URL,
-			name: SITE_NAME,
-			description: SITE_DESCRIPTION,
-			inLanguage: 'en-CA',
-		},
-		{
-			'@type': 'WebApplication',
-			'@id': `${SITE_URL}/#app`,
-			name: SITE_NAME,
-			url: SITE_URL,
-			description: SITE_DESCRIPTION,
-			applicationCategory: 'BusinessApplication',
-			operatingSystem: 'Any (web browser, installable PWA)',
-			browserRequirements: 'Requires a modern web browser',
-			isPartOf: { '@id': `${SITE_URL}/#website` },
-			offers: {
-				'@type': 'Offer',
-				price: '0',
-				priceCurrency: 'CAD',
-				description: 'Pre-trip inspections are free.',
-			},
-			featureList: features.map((feature) => feature.title),
-		},
-	],
-}
+const jsonLd = jsonLdGraph(
+	organizationNode(),
+	websiteNode(),
+	webApplicationNode(features.map((feature) => feature.title)),
+	faqPageNode(HOME_FAQS),
+)
 
 export default function Home() {
 	return (
 		<div className="flex flex-col pb-16">
-			<script
-				// biome-ignore lint/security/noDangerouslySetInnerHtml: static JSON-LD built from constants
-				dangerouslySetInnerHTML={{
-					__html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
-				}}
-				type="application/ld+json"
-			/>
+			<JsonLd data={jsonLd} />
 			<section className="relative isolate overflow-hidden">
 				<Image
 					alt=""
@@ -191,6 +168,8 @@ export default function Home() {
 					/>
 				</div>
 			</section>
+
+			<HomeFaq />
 		</div>
 	)
 }
