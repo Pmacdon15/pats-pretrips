@@ -64,8 +64,9 @@ jobs:
           path: ${{ runner.temp }}/biome.patch
           retention-days: 1
 
-      # Runs on the fixed tree, so it fails only on what Biome can't fix itself.
-      - run: bunx biome ci .
+      # Runs on the fixed tree, so it fails only on what Biome can't fix itself. Warnings fail
+      # too, so every Biome finding has to be fixed before the PR can merge.
+      - run: bunx biome ci --error-on-warnings .
 
   push:
     name: Push Biome fixes
