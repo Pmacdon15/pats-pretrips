@@ -17,11 +17,25 @@ async function requireDriverEmail() {
 	return email
 }
 
+/** The last page of trips the web app reads; list_trips stops there too. */
+export const MAX_TRIP_PAGE = 1000
+
+/**
+ * The page asked for, as a whole number from 1 to MAX_TRIP_PAGE. It comes
+ * from the URL (?page=), so a fraction, an exponent or a huge number would
+ * otherwise reach the query's OFFSET (a database error) and the cache key.
+ */
+export function tripPage(page: number) {
+	return Number.isSafeInteger(page)
+		? Math.min(Math.max(page, 1), MAX_TRIP_PAGE)
+		: 1
+}
+
 export async function fetchCurrentTrips(page: number = 1, limit: number = 7) {
 	const email = await requireDriverEmail()
 	const orgId = await activeOrgId()
 	try {
-		return await listTripsDb(email, 'current', page, limit, orgId)
+		return await listTripsDb(email, 'current', tripPage(page), limit, orgId)
 	} catch (error) {
 		console.error('Error fetching trips:', errorForLog(error))
 		throw error
@@ -32,7 +46,7 @@ export async function fetchPastTrips(page: number = 1, limit: number = 7) {
 	const email = await requireDriverEmail()
 	const orgId = await activeOrgId()
 	try {
-		return await listTripsDb(email, 'past', page, limit, orgId)
+		return await listTripsDb(email, 'past', tripPage(page), limit, orgId)
 	} catch (error) {
 		console.error('Error fetching past trips:', errorForLog(error))
 		return { trips: [] as Trip[], hasMore: false }

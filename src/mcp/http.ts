@@ -1,5 +1,6 @@
 import type { AuthInfo } from '@modelcontextprotocol/server'
 import { getPublicOrigin } from 'mcp-handler'
+import { errorForLog } from '@/lib/log'
 import { peekRateLimit, rateLimit } from '@/lib/rate-limit'
 import { MCP_AUTH_FAILURES } from '@/lib/rate-limit/limits'
 import { MCP_SCOPES } from '@/mcp/oauth-config'
@@ -337,7 +338,12 @@ export function mcpRoute(handler: McpHandler, verifyToken: VerifyToken) {
 		try {
 			authInfo = await verifyToken(req, token)
 		} catch (error) {
-			console.error("MCP: couldn't verify the access token", error)
+			// Scrubbed like every other logged error (src/lib/log.ts), never
+			// the error object, whose fields can repeat what was sent.
+			console.error(
+				"MCP: couldn't verify the access token",
+				errorForLog(error),
+			)
 		}
 		if (!authInfo) {
 			console.warn(`MCP: access token refused (${callerLabel(req)})`)
