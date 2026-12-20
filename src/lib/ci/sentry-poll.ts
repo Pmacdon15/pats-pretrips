@@ -1,8 +1,6 @@
 /*
  * Opens a GitHub issue for each new production error in this repo's Sentry
- * project. Claude doesn't start on its own: the owner reads the issue first
- * and adds the `claude` label to start the Claude Code workflow (claude.yml),
- * since the issue's text comes from error reports. Run every hour, and 5
+ * project and starts the Claude Code workflow on it. Run every hour, and 5
  * minutes after each Production deploy, by .github/workflows/sentry-poll.yml
  * through scripts/sentry-poll.ts.
  *
@@ -14,9 +12,9 @@
  *   seen in the last 24 hours (so a late or missed run catches up).
  * - No duplicates: an error is skipped when an issue from the last 48 hours
  *   already names its short ID (e.g. PATS-PRETRIPS-8) or has its title.
- * - The issue gets the Sentry summary as its body, the `bug` label and an
- *   assignee. Its body ends by asking the reader to check the error and add
- *   the `claude` label to start Claude on it.
+ * - The issue gets the Sentry summary as its body, the `claude` and `bug`
+ *   labels and an assignee. Issues opened with the workflow's token don't
+ *   start other workflows, so this starts claude.yml directly for the issue.
  */
 import {
 	formatContext,
@@ -40,6 +38,8 @@ export interface PollInput {
 	project: string
 	/** owner/name */
 	repo: string
+	/** The branch to run claude.yml from: the default branch. */
+	ref: string
 	assignee: string
 	now: Date
 	/** The most issues to open in one run, so a burst of errors can't flood. */
@@ -68,6 +68,7 @@ export async function pollSentry({
 	org,
 	project,
 	repo,
+	ref,
 	assignee,
 	now,
 	max = 5,
@@ -93,13 +94,20 @@ export async function pollSentry({
 			method: 'POST',
 			body: {
 				title: clipTitle(issue.title),
-				body: `${formatContext(issue, event)}\n---\n_Opened from Sentry by the sentry-poll workflow._\n\nCheck that this is a real error from the app, then add the \`claude\` label to start Claude on it.\n`,
-				labels: ['bug'],
+				body: `${formatContext(issue, event)}\n---\n_Opened from Sentry by the sentry-poll workflow._\n`,
+				labels: ['claude', 'bug'],
 				assignees: [assignee],
 			},
 		})) as { number: number }
+		await fetchGitHub(
+			`/repos/${repo}/actions/workflows/claude.yml/dispatches`,
+			{
+				method: 'POST',
+				body: { ref, inputs: { issue_number: String(created.number) } },
+			},
+		)
 		lines.push(
-			`Opened #${created.number} for ${issue.shortId ?? issue.id}. Add the claude label to start Claude.`,
+			`Opened #${created.number} for ${issue.shortId ?? issue.id} and started Claude.`,
 		)
 	}
 	const known = issues.length - fresh.length
