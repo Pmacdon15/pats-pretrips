@@ -2,16 +2,18 @@
 
 **What it does:** an error happens on patspretrips.ca → **Sentry** catches it →
 every hour, and 5 minutes after each Production deploy, a **GitHub Action** (`sentry-poll.yml`) asks Sentry for new
-errors and opens a **GitHub issue** for each (label `claude` and `bug`,
-assigned to you, with the Sentry details) → it starts **Claude Code** → Claude
-opens a **draft pull request** with the fix → **you** review and merge. No
+errors and opens a **GitHub issue** for each (label `bug`, assigned to you,
+with the Sentry details) → **you** read it and add the `claude` label → that
+starts **Claude Code** → Claude opens a **draft pull request** with the fix →
+**you** review and merge. The poll never starts Claude by itself: the issue's
+text comes from error reports, so a person checks it first. No
 Linear, no Sentry alert, and it works on Sentry's free plan.
 
 **Already done in code (this branch):**
 
 | File | What it does |
 | --- | --- |
-| `.github/workflows/sentry-poll.yml`, `scripts/sentry-poll.ts` | Every hour (backup runs at :22, :37 and :52 retry if GitHub drops one), and 5 minutes after each Production deploy: opens an issue for each new production error in Sentry (last 24 hours, up to 5 a run) and starts Claude on it. Skips errors that already have an issue. Then cleans up: resolves any still-unresolved Sentry issue whose GitHub issue is closed (needs `SENTRY_WRITE_TOKEN`; skips regressions seen after the close). |
+| `.github/workflows/sentry-poll.yml`, `scripts/sentry-poll.ts` | Every hour (backup runs at :22, :37 and :52 retry if GitHub drops one), and 5 minutes after each Production deploy: opens an issue for each new production error in Sentry (last 24 hours, up to 5 a run), labeled `bug`. It doesn't start Claude: you add the `claude` label after a look. Skips errors that already have an issue. Then cleans up: resolves any still-unresolved Sentry issue whose GitHub issue is closed (needs `SENTRY_WRITE_TOKEN`; skips regressions seen after the close). |
 | `.github/workflows/claude.yml` | The GitHub Action. Starts when an issue gets the `claude` label, or when you comment `@claude` on an issue or PR. |
 | `src/instrumentation.ts`, `src/instrumentation-client.ts`, `src/app/global-error.tsx`, `src/lib/sentry.ts` | Sends errors to Sentry, from the server and the browser. Errors only, no personal data. |
 | `next.config.ts` | Uploads source maps to Sentry during the Vercel build, so stack traces show real code. |
@@ -150,7 +152,7 @@ claude setup-token
 | No run in the Actions tab | The label isn't exactly `claude`, or the workflow isn't on `main` yet (Step 0). |
 | Run skipped (grey) | Expected for unrelated labels and comments. Check you used the `claude` label. |
 | Fails with "authentication" / "OAuth" error | The secret name or value is wrong. Redo 5.3–5.4. |
-| Fails at "Workflow initiated by non-human actor: …" | The label was added by a bot with a different name (the poller's is `github-actions`, already allowed). Copy the bot name from the error and add it to `allowed_bots:` in `.github/workflows/claude.yml` (comma separated). |
+| Fails at "Workflow initiated by non-human actor: …" | The label was added by a bot with a different name (`github-actions` is already allowed). Copy the bot name from the error and add it to `allowed_bots:` in `.github/workflows/claude.yml` (comma separated). |
 | PR can't merge: "Commits must have verified signatures" | The workflow needs `use_commit_signing: true` (already set). For an older unsigned PR, use **Squash and merge**: GitHub signs the squash commit. |
 | Claude pushes the branch but no PR appears | Step 5.5 isn't saved, or the Claude app (5.2) isn't installed. |
 
@@ -237,7 +239,8 @@ You need one real error from production. The easiest way:
 2. Within a minute or two you should see:
    - **Sentry** → *Issues*: a new "Pipeline test" issue
    - **GitHub** → *Issues*, within an hour (or run **Sentry poll** by
-     hand): a new issue with the `claude` and `bug` labels, assigned to you
+     hand): a new issue with the `bug` label, assigned to you
+   - Read it, then add the **`claude`** label to it
    - **GitHub** → *Actions*: a **Claude Code** run
    - **No PR**: it's a test error, so there's nothing to fix. Claude comments
      on the issue (naming the Sentry issue) and closes it as *not planned*.
@@ -256,11 +259,12 @@ If it stops partway, the table shows where:
 
 ## Day to day
 
-- **You don't need to do anything** when an error happens. Wait for the draft PR.
+- **When a new issue appears**, read it: check it's a real error from the app,
+  then add the `claude` label to start Claude. Wait for the draft PR.
 - **Review every PR.** Nothing merges itself. Check the CI checks are green.
 - **Ask for changes** by commenting `@claude …` on the PR. Only you and other
   repo collaborators can trigger it, not outsiders on this public repo.
-- **Manually send any issue to Claude** by adding the `claude` label in GitHub.
+- **Send any other issue to Claude** the same way: add the `claude` label in GitHub.
 - **Merging** the PR closes the GitHub issue and Sentry resolves the error.
 - **No PR?** Claude comments on the issue instead. If the error isn't a code
   bug it closes the issue as *not planned* and Sentry resolves the error.
