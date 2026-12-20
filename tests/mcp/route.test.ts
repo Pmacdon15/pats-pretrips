@@ -230,11 +230,19 @@ describe('MCP endpoint auth', () => {
 	})
 
 	it('refuses when verifying the token throws', async () => {
-		vi.spyOn(console, 'error').mockImplementation(() => {})
-		mocks.getUser.mockRejectedValue(new Error('clerk down'))
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+		mocks.getUser.mockRejectedValue(
+			new Error('clerk down for driver@example.com'),
+		)
 		const res = await initialize(KEY)
 		expect(res.status).toBe(401)
 		expect(res.challenge).toContain('invalid_token')
+		// Logged as scrubbed text, never the error object itself.
+		const [, detail] = logged.mock.calls.find(
+			([message]) => message === "MCP: couldn't verify the access token",
+		) as [string, unknown]
+		expect(detail).toEqual(expect.stringContaining('clerk down'))
+		expect(detail).not.toContain('driver@example.com')
 	})
 
 	it('refuses a personal API key like any bad token, without a database or Clerk call', async () => {

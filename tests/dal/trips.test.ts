@@ -18,7 +18,13 @@ vi.mock('@/lib/auth', () => ({
 	getSpace: mocks.getSpace,
 }))
 
-import { fetchCurrentTrips, fetchPastTrips, fetchTrip } from '@/lib/DAL/trips'
+import {
+	fetchCurrentTrips,
+	fetchPastTrips,
+	fetchTrip,
+	MAX_TRIP_PAGE,
+	tripPage,
+} from '@/lib/DAL/trips'
 
 beforeEach(() => {
 	mocks.getUser.mockResolvedValue({ email: 'pat@x.com' })
@@ -79,6 +85,37 @@ describe.each([
 		mocks.getUser.mockResolvedValue(null)
 		await expect(fetch()).rejects.toThrow('Email is required')
 		expect(mocks.listTripsDb).not.toHaveBeenCalled()
+	})
+
+	it('reads only whole pages from 1 to MAX_TRIP_PAGE, whatever the URL asked for', async () => {
+		mocks.listTripsDb.mockResolvedValue(page)
+		for (const [asked, read] of [
+			[1.5, 1],
+			[1e21, 1],
+			[Number.NaN, 1],
+			[-3, 1],
+			[MAX_TRIP_PAGE + 1, MAX_TRIP_PAGE],
+		]) {
+			mocks.listTripsDb.mockClear()
+			await fetch(asked)
+			expect(mocks.listTripsDb).toHaveBeenCalledWith(
+				'pat@x.com',
+				when,
+				read,
+				7,
+				null,
+			)
+		}
+	})
+})
+
+describe('tripPage', () => {
+	it('keeps a whole page in range and turns anything else into page 1', () => {
+		expect(tripPage(3)).toBe(3)
+		expect(tripPage(0)).toBe(1)
+		expect(tripPage(5000)).toBe(MAX_TRIP_PAGE)
+		expect(tripPage(2.5)).toBe(1)
+		expect(tripPage(Number.POSITIVE_INFINITY)).toBe(1)
 	})
 })
 

@@ -138,6 +138,16 @@ describe('deleteDefectPhoto', () => {
 		expect(mocks.removeTripPhoto).not.toHaveBeenCalled()
 	})
 
+	it('refuses an id that is not a whole positive number, before the database', async () => {
+		for (const id of [0, -1, 1.5, Number.NaN, '3' as unknown as number]) {
+			expect(await deleteDefectPhoto(id)).toEqual({
+				errorMessage: 'That photo was not found.',
+			})
+		}
+		expect(mocks.getPhotoDb).not.toHaveBeenCalled()
+		expect(mocks.removeTripPhoto).not.toHaveBeenCalled()
+	})
+
 	it('deletes the driver’s photo', async () => {
 		await expect(deleteDefectPhoto(3)).resolves.toEqual({
 			value: { id: 3 },

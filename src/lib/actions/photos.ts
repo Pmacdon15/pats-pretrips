@@ -64,6 +64,11 @@ export async function deleteDefectPhoto(
 	if (!limited.ok) {
 		return { errorMessage: rateLimitMessage(limited.retryAfter) }
 	}
+	// A server action can be called with anything: only a real id reaches
+	// the database, as on the photo route.
+	if (!Number.isInteger(photoId) || photoId < 1) {
+		return { errorMessage: 'That photo was not found.' }
+	}
 	try {
 		// Only from a trip started in the active space (#137).
 		const photo = await getPhotoDb(photoId, email)
